@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Race — a fully determined choice that keeps the model's distribution</title>
+<meta name="description" content="An interactive description of Aaronson's exponential watermark scheme, shown as a footrace. The weight of a word sets the speed of a runner. A keyed function sets the distance to the finish line. The first runner to arrive is the word that the system writes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<button id="themeBtn" class="theme-btn" type="button" aria-label="Toggle colour theme">◐</button>
+
+<header class="hero">
+  <p class="eyebrow">Aaronson's exponential watermark scheme</p>
+  <h1>The next word is fully determined.<br><em>The distribution of the model is still
+    correct.</em></h1>
+  <p class="lede">
+    This is a sampling scheme. It must write words with the same frequencies as the weights of the
+    model. But it does not use a random number when it selects a word. The secret key and the words
+    before it fully determine the next word. If you do the same operation two times, you get the
+    same word two times.
+  </p>
+  <p class="lede">
+    The frequencies of the words are still <strong>exactly</strong> equal to the weights. They are
+    not approximately equal.
+  </p>
+  <p class="lede">
+    This looks impossible, but it is not impossible. The cause is the shape of the numbers that the
+    key gives. A footrace shows the cause clearly.
+  </p>
+</header>
+
+<main>
+
+<!-- ──────────────────────────────────────────────────────────────────── -->
+<section class="prose">
+  <h2>The three parts of the race</h2>
+  <p>
+    Each candidate word is a runner. When the model must select a word, the runners do a race. The
+    first runner to arrive at its finish line is the word that the system writes.
+  </p>
+  <dl class="defs">
+    <dt>The speed &mdash; the model sets it</dt>
+    <dd>
+      The model gives a weight <em>p</em> to each candidate word. The weight sets the speed of the
+      runner: the speed is <code>10p</code> metres per second. Two words with equal weights have
+      equal speeds. If the weight is 2 times more, the speed is 2 times more. <strong>The weight has
+      no other function in the scheme.</strong>
+    </dd>
+    <dt>The finish line &mdash; the only part that changes at random</dt>
+    <dd>
+      Each runner has its own finish line. A pseudorandom function calculates the distance to that
+      finish line. The inputs to the function are the secret key, the words before, and this word.
+      The mean distance is 100 m. <strong>The function is the same for each runner, and it does not
+      use the weights.</strong> Thus no runner has a longer distance than the other runners.
+    </dd>
+    <dt>The time &mdash; the scheme compares only this</dt>
+    <dd>
+      The time is the distance divided by the speed. The runner with the smallest time wins. The
+      clock below the lanes shows the times, because a time is not a position on the ground. The
+      time is the only value that uses the speed and the finish line together.
+    </dd>
+  </dl>
+  <p>
+    The first two parts are independent. The scheme does not use a weight to calculate a distance.
+    The scheme does not use a distance to calculate a speed. Only one calculation uses the two
+    values: the division that gives the time. The scheme compares only the times. All the data below
+    is a result of this arrangement.
+  </p>
+</section>
+
+<!-- ──────────────────────────────────────────────────────────────────── -->
+<section class="prose">
+  <h2>Two words with equal weights</h2>
+  <p>
+    Give two words the same weight. The two runners then have the same speed of <strong>5 m/s</strong>.
+    The pseudorandom function puts a finish line in each lane. The runner with the nearer finish line
+    arrives first. Thus each word wins 50% of the races.
+  </p>
+  <p>
+    Then make the weight of <em>mat</em> 2 times the weight of <em>floor</em>. The speed of
+    <em>mat</em> increases to <strong>6.7 m/s</strong>. The speed of <em>floor</em> decreases to
+    <strong>3.3 m/s</strong>. The finish lines do not move. The word <em>floor</em> wins
+    <strong>33.3%</strong> of the races. If the finish line of <em>floor</em> is at 30 m and the
+    finish line of <em>mat</em> is at 200 m, then <em>floor</em> wins.
+  </p>
+  <p class="do">
+    Push the <em>Race</em> button in the diagram below. Then move a weight slider. The thin bar below
+    the lane changes immediately. The length of this bar is the distance that the runner moves in
+    10 seconds. Read this length on the metre scale: it is equal to the weight. The finish lines do
+    not move, because the key and the words set them. A weight changes only a speed. The counts below
+    become zero, because the earlier races used different weights.
+  </p>
+</section>
+
+<!-- ────────────────────────────  THE LAB  ──────────────────────────── -->
+<section class="lab" id="lab">
+  <div class="lab-bar">
+    <div class="presets">
+      <span class="mini">Presets</span>
+      <button type="button" data-preset="equal2">2 equal</button>
+      <button type="button" data-preset="tilt2">2 tilted</button>
+      <button type="button" data-preset="three">3 words</button>
+      <button type="button" data-preset="five">5 words</button>
+      <button type="button" data-preset="skew">long tail</button>
+    </div>
+  </div>
+
+  <div class="cands" id="cands"></div>
+  <div class="cand-foot">
+    <button type="button" id="addCand" class="ghost">+ add word</button>
+    <span class="mini">the sliders are raw weights — the system normalises them to a sum of 1</span>
+  </div>
+
+  <div class="race-cap">
+    <p><strong>All the lanes are equal.</strong> They have the same length and the same marks, and
+      the marks are in the same positions. There is no handicap. Each lane shows two bars, and the
+      two bars are separate:</p>
+    <ul>
+      <li><strong>The bar in the lane is the distance.</strong> It goes from the start line to the
+        finish line of that runner. The bold line at the end of the bar is the
+        <em>finish line</em>. The pseudorandom function puts this line before each race, and the
+        weights do not move it.</li>
+      <li><strong>The thin bar below the lane is the speed.</strong> Its length is the distance that
+        the runner moves in 10 seconds. Thus its length is equal to the weight of the word: a weight
+        of 75% is 75 m. A slider moves this bar only.</li>
+    </ul>
+    <p><strong>The strip below the lanes is the clock.</strong> It is the only scale that the scheme
+      compares. Each runner has a mark on the clock, and the mark at the left wins. The clock always
+      shows 0 s to 50 s, which is the range of the middle panel. If a time is more than 50 s, the
+      mark is hollow. Push the <em>Race</em> button to start a race. Each marker stops at the
+      position that the runner had when the winner arrived.</p>
+  </div>
+  <div class="racewrap"><svg id="race" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+  <div class="rollbar">
+    <div class="fields">
+      <label>secret key <input id="keyInput" type="text" value="hunter2" spellcheck="false"></label>
+      <label>words before <input id="ctxInput" type="text" value="the cat sat on the" spellcheck="false"></label>
+    </div>
+    <div class="btns">
+      <button type="button" id="rollBtn" class="primary">Race</button>
+      <button type="button" id="autoBtn">Auto</button>
+      <button type="button" id="run1k">+1,000</button>
+      <button type="button" id="run10k">+10,000</button>
+      <button type="button" id="resetBtn" class="ghost">reset</button>
+    </div>
+  </div>
+
+  <div class="results">
+    <div class="panel">
+      <h3>Share of wins <span class="mini">against the weight of the model</span></h3>
+      <div id="tally" class="tally"></div>
+      <p class="cap"><strong>This panel measures the primary claim.</strong> The bars show how
+        frequently each word wins. The notch shows the weight that the model gives. After 10,000
+        races, the bar and the notch are at the same position. No part of the race has a target
+        frequency. The frequencies are a result of the speeds.</p>
+      <canvas id="histS"></canvas>
+      <p class="cap">The chart shows the same values during the races. Each curve is the frequency
+        of one word. Each dashed line is the weight of that word. The vertical scale is the
+        frequency, from 0% to 100%. The horizontal scale counts the races, and each gridline is 10
+        times the gridline before it. At the start, the curves move a large amount. After 100 races,
+        the curves are near the dashed lines. After that, the curves stay on the dashed lines.</p>
+    </div>
+    <div class="panel">
+      <h3>The winning time <span class="mini">the invariant</span></h3>
+      <div class="statrow" id="timeStat"></div>
+      <canvas id="histT"></canvas>
+      <p class="cap">Set any weights, and add runners or remove runners. The distribution of the
+        winning time does not change, and the mean is always <strong>10.0 s</strong>. <strong>Thus
+        the clock gives no data about the weights.</strong> A race with two equal words, a race with
+        the ratio 99 to 1, and a race with 50 runners give the same distribution of times. The result
+        is the same as a race with one runner that has all the weight. Thus the scheme does not need
+        a normalisation step, and one race can follow another race with no accumulation.</p>
+      <p class="cap">This panel also shows where the watermark is not. The identity of the winner
+        agrees with the model, thus it is not evidence of a watermark. The winning time is the same
+        for all weights, thus it is not evidence. Only one value stays: the distance of the winner.
+        The next panel shows that distance. To see this, do 10,000 races, change the weights, and do
+        10,000 races again. The curve is the same.</p>
+    </div>
+    <div class="panel">
+      <h3>The distance of the winner <span class="mini">the watermark</span></h3>
+      <div class="statrow" id="drawStat"></div>
+      <canvas id="histD"></canvas>
+      <p class="cap">The dashed curve is the distribution of all the distances. The solid curve is
+        the distribution of the distances of the winners. The winners are not a fair sample of the
+        runners. A runner with a near finish line wins more frequently. Thus the solid curve is at
+        the left of the dashed curve. <strong>This difference is the watermark.</strong> A person
+        with the key can calculate the distance of each word in the text, and then find if the
+        distances are too short.</p>
+      <p class="cap"><strong>The <em>z</em> value above is this test as one number.</strong> It shows
+        how improbable the difference is in text with no watermark. A value near 0 shows no
+        watermark. A value more than 4 or 5 shows a watermark, and the display makes this value red.
+        More words make the value larger. Thus a small difference is sufficient if the text is long.
+        To see the limit, move one weight to 99%, do 10,000 races, and look at the two curves
+        again.</p>
+    </div>
+  </div>
+</section>
+<!-- ──────────────────────────────────────────────────────────────────── -->
+
+<section class="prose">
+  <h2>The positions of the runners</h2>
+  <p>
+    Look at the runners, and do not look at the finish lines. After <em>t</em> seconds, a runner is
+    at the position <code>10 p t</code>. This calculation uses the speed and the time only. It does
+    not use the hidden score. Thus the positions of the runners are always in the ratio of the
+    weights. If the weights are equal, the runners are together at all times. If the ratio of the
+    weights is 3 to 1, one runner is always 3 times more distant than the other runner.
+  </p>
+  <p>
+    This is the primary claim in a visible form. The frequencies of the output are not approximately
+    equal to the weights, and there is no correction term. The weights are on the ground during all
+    of the race. Only the position of each finish line changes at random. Do a race, and then move a
+    slider: the finish lines stay in position, and the runners move to the new ratio.
+  </p>
+</section>
+
+<section class="prose">
+  <h2>The shape of the distance distribution</h2>
+  <p>
+    A speed that is proportional to the weight is the obvious method, and it is correct. All the
+    difficulty is in one different part: the shape of the distribution of the distances.
+  </p>
+  <p>
+    Examine the uniform distribution, which looks correct but is not correct. Put each finish line
+    at a uniform distance from 0 m to 1000 m. Then make one runner 2 times faster than the other
+    runner. That runner wins <strong>75%</strong> of the races, but the weights ask for 66.7%. The
+    cause is easy to see. The fast runner loses only if its finish line is more than 2 times more
+    distant than the other finish line. For two uniform values, this occurs in 25% of the races.
+    This value of 25% has no relation to the ratio of 2 to 1.
+  </p>
+  <p>
+    The correct distribution has one special property. Examine a runner that moved 300 m and did not
+    arrive at its finish line. Calculate the mean distance that stays in front of that runner:
+  </p>
+  <ul>
+    <li>With the uniform distribution, the mean distance is <strong>350 m</strong>. The finish line
+      was in the range 0&ndash;1000 m, and 300 m of that range is not possible now. Thus the finish
+      line is in the range 300&ndash;1000 m. At the start line, the same calculation gives 500 m.
+      Thus the runner comes nearer to the finish line.</li>
+    <li>With the exponential distribution, the mean distance is <strong>100 m</strong>. At the start
+      line, the same calculation also gives 100 m. The 300 m did not decrease the distance that
+      stays. At 800 m, the result is again 100 m.</li>
+  </ul>
+  <p>
+    A distribution with this property is memoryless. Only the exponential distribution is memoryless.
+    The function <code>−100 ln r</code> makes this distribution.
+  </p>
+  <p>
+    This property gives the result directly. Examine any moment of the race, and look at the next
+    metre of each runner. The probability that a runner arrives at its finish line in that metre is
+    1 in 100. This probability is the same for each runner at each moment, because no runner is
+    nearer to its finish line than at the start. Thus a runner with 2 times the speed has 2 times the
+    probability to arrive next. This is true at each moment, thus it is also true for the first
+    arrival. The probability that runner <em>i</em> arrives first is the part of the total speed that
+    it has:
+  </p>
+  <pre class="math">v<sub>i</sub> / Σ<sub>j</sub> v<sub>j</sub>   =   p<sub>i</sub> / Σ<sub>j</sub> p<sub>j</sub>   =   p<sub>i</sub></pre>
+  <p>
+    There is no approximation and no correction term. This is correct for 2 runners and also for
+    50,000 runners.
+  </p>
+</section>
+
+<section class="prose">
+  <h2>More than two words</h2>
+  <p>
+    Add a third word, a fifth word, or a fifty-thousandth word. The scheme does not need a
+    normalisation step, because it does not have one. The winner is the runner that arrives first. A
+    new lane can only change which runner arrives first.
+  </p>
+  <p>
+    Select the <strong>long tail</strong> preset. One word has the weight 96% and the speed
+    <strong>9.6 m/s</strong>. Four words have the weight 1% each and the speed <strong>10 cm/s</strong>.
+    The four slow runners stay near the start line, because the race is too short for them. But they
+    win 1 race in 100. If a slow runner has a finish line at 20 m, and the fast runner has a finish
+    line at 400 m, the slow runner wins.
+  </p>
+</section>
+
+<section class="prose">
+  <h2>The distances of the winners</h2>
+  <p>
+    The parts above show that the race is fair. Thus the watermark must be in a different location.
+    It is not in the identity of the winner, because that agrees with the model. It is not in the
+    winning time, because that is the same for all weights. It is in the distance of the winner.
+  </p>
+  <p>
+    A selection is not a sample. A runner wins more frequently if it has a near finish line. Thus the
+    distances of the winners are short: the mean is
+    <code>100 Σ p<sub>i</sub><sup>2</sup></code> metres, and the mean of the full distribution is
+    <code>100 m</code>. With two equal words, the mean of the winners is <strong>50 m</strong>. Thus
+    the word in the text moves half of the distance that a runner usually moves. A detector uses
+    this: it calculates the distance of each word in the text and finds if the distances are too
+    short.
+  </p>
+  <p>
+    There is a limit. Select the <strong>long tail</strong> preset, and the mean of the winners
+    increases to 92 m. Move one weight to 99%, and it increases to <strong>98 m</strong>. These
+    values are almost equal to the mean of the full distribution, which is 100 m. Such a word wins
+    because it is much faster than the other words, and not because of its finish line. Thus its
+    distance is almost unrestricted and gives almost no data.
+  </p>
+  <p>
+    A small difference accumulates slowly, thus a weak watermark needs more text. Two equal words
+    give a difference of 50 m and a decision after approximately 100 words. The long tail preset
+    gives a difference of 8 m and needs some thousands of words. One weight at 99% gives a difference
+    of 2 m and needs some tens of thousands of words. <strong>If the text is more predictable, the
+    watermark in it is weaker.</strong> This is a property of the text, and not a defect of the
+    detector.
+  </p>
+</section>
+
+<section class="prose">
+  <h2>The function of the key</h2>
+  <p>
+    Change the secret key. All the finish lines move, thus the winner can change. Change the key 1000
+    times, and the frequencies of the words stay the same. The key selects which word wins. The key
+    does not change how frequently each word wins. The key puts the finish lines, the model sets the
+    speeds, and only the speeds change the distribution of the output.
+  </p>
+  <p>
+    This division of the functions makes the scheme usable. Keep the key and the words before
+    constant, and the race is fully determined. The result is the same word each time, thus a
+    detector can do the same calculation later. Change the words before, as in a real text, and all
+    the finish lines change. Thus the scheme is repeatable and also unpredictable.
+  </p>
+</section>
+
+<section class="prose appendix">
+  <h2>The mathematics</h2>
+  <p>
+    The race is not an approximate comparison. It is the algorithm with different names. The scheme
+    has three parts, and the race has one physical item for each part.
+  </p>
+
+  <h3>1. The weights &mdash; the request from the model</h3>
+  <p>
+    At each step, the model gives a weight <code>p<sub>i</sub></code> for each candidate word. The
+    sum of the weights is 1. This is the distribution that the output must have. It is also the only
+    part of the system with data about language. In the race, the weight becomes a speed,
+    <code>v<sub>i</sub> = 10 p<sub>i</sub></code> metres per second. This is the only location where
+    the scheme reads a weight.
+  </p>
+
+  <h3>2. The hidden score &mdash; one fair number for each candidate</h3>
+  <p>
+    The scheme then gives a number <code>r<sub>i</sub></code> in the range <code>[0,1)</code> to each
+    candidate word. A keyed pseudorandom function calculates this number from the secret key, the
+    words before, and this word. Two properties of this number are important:
+  </p>
+  <ul>
+    <li><strong>It is fair.</strong> The number of each candidate is uniform in <code>[0,1)</code>.
+      The function is the same for each candidate word. The scheme does not use a value from part 1
+      as an input to part 2.</li>
+    <li><strong>It is not random.</strong> The scheme does not use a random number when it selects a
+      word. Without the key, the numbers are unpredictable. With the key, a person can calculate all
+      the numbers again from the text. This second property makes detection possible.</li>
+  </ul>
+  <p>
+    Part 2 is complete at this point. Each candidate has one fair number, and the scheme does not
+    change that number. In the race, this number is the finish line. The position of the finish line
+    is a function of <code>r<sub>i</sub></code> only, and the function is the same for each runner.
+    Part 3 shows which function it is, because the function has a meaning only with the calculation
+    in part 3.
+  </p>
+
+  <h3>3. The decision score &mdash; the function that uses the two parts</h3>
+  <p>
+    The scheme then combines the weight and the hidden score into one value for each candidate word.
+    It writes the word with the largest value:
+  </p>
+  <pre class="math">s<sub>i</sub>  =  r<sub>i</sub><sup>1/p<sub>i</sub></sup>          write  argmax<sub>i</sub> s<sub>i</sub></pre>
+  <p>
+    The rule "always take the largest value" is fully determined. Thus the design problem is to find
+    a function for which this rule still gives words with the frequencies of the weights. This
+    function does that, and the result is exact. This is the only line in the scheme with a design
+    decision, and it is the only line that uses <code>p</code> and <code>r</code> together.
+  </p>
+  <p>
+    The race uses the same value in different units. Apply <code>−ln</code> to the value. This
+    function decreases, thus it reverses the comparison but changes no other property. Then multiply
+    by 10, which is a positive constant:
+  </p>
+  <pre class="math">−10 ln s<sub>i</sub>  =  −10 ln(r<sub>i</sub>) / p<sub>i</sub>  =  (−100 ln r<sub>i</sub>) / (10 p<sub>i</sub>)  =  L<sub>i</sub> / v<sub>i</sub>  =  T<sub>i</sub></pre>
+  <p>
+    Thus the metres and the metres per second are not additional parts. <strong>They are the two
+    parts of the fraction of Aaronson's score after the logarithm.</strong> The logarithm is a part
+    of the score, and it is not an operation on the hidden score. The largest value of
+    <code>s</code> and the smallest value of <code>T</code> are always the same word. The rule "take
+    the largest score" and the rule "the first runner to arrive" are the same rule.
+  </p>
+  <p>
+    This division into two parts makes the rule easy to examine. The lower part is the weight. The
+    upper part, <code>L = −100 ln r</code>, is the hidden score in units of distance. The function is
+    one-to-one and reversible: <code>r = e<sup>−L/100</sup></code> gives the hidden score again, and
+    a detector uses this. The function is steep near <code>r = 0</code>: the range
+    <code>r &lt; 0.01</code> contains all the distances of more than 460 m. Thus the long distances
+    are rare. The hidden scores do not collect near 0, but a small part of the range
+    <code>[0,1)</code> gives a very large range of distances.
+  </p>
+  <p>
+    The hidden score is uniform, thus one line gives the distribution of the distances. For a uniform
+    number, the probability of a value less than <code>u</code> is <code>u</code>:
+  </p>
+  <pre class="math">P(L > x)  =  P(−100 ln r > x)  =  P(r &lt; e<sup>−x/100</sup>)  =  e<sup>−x/100</sup></pre>
+  <p>
+    This is the exponential distribution with the mean 100 m. One division then gives the memoryless
+    property. The probability of a distance of more than <code>x</code> metres is
+    <code>e<sup>−x/100</sup></code>. Thus the probability of <code>y</code> metres more, after the
+    runner moves <code>x</code> metres, is:
+  </p>
+  <pre class="math">e<sup>−(x+y)/100</sup> / e<sup>−x/100</sup>  =  e<sup>−y/100</sup></pre>
+  <p>
+    This result is the same as the result at the start line, for all values of <code>x</code>. A
+    runner at 300 m has an <code>Exp(mean 100)</code> distance in front of it, as at the start. Thus
+    the probability to arrive in the next metre is <code>1/100</code> for each runner at each moment.
+    The next runner to arrive is <em>i</em> with a probability that is proportional to
+    <code>v<sub>i</sub></code>, thus the first runner is also <em>i</em> with that probability.
+  </p>
+  <p>
+    In algebra, <code>−ln r</code> is <code>Exp(1)</code>, thus <code>T<sub>i</sub></code> is
+    <code>Exp(p<sub>i</sub>/10)</code>. The smallest value of independent exponential values is at
+    <em>i</em> with the probability <code>p<sub>i</sub> / Σp<sub>j</sub> = p<sub>i</sub></code>. This
+    is the weight, with no approximation, no correction term, and no normalisation. This is correct
+    for 2 candidate words and also for 50,000 candidate words. The smallest value is
+    <code>Exp(Σp<sub>j</sub>/10) = Exp(1/10)</code> for all weights, thus the winning time does not
+    change.
+  </p>
+  <p>
+    A change from a uniform number to a different distribution has a name: inverse transform
+    sampling. The selection of the distribution is the full design decision. Replace the exponential
+    function with a linear function, <code>L = 1000 r</code>, and keep the same hidden score and the
+    same rule. The race is still fair, but it gives an incorrect result: a word with the weight
+    66.7% then wins 75% of the races. The hidden score is not different in the two schemes. The key
+    sets the hidden score, and only this last line is different.
+  </p>
+
+  <h3>The list of equivalent items</h3>
+  <table class="xtab">
+    <thead><tr><th>in the race</th><th>in the scheme</th></tr></thead>
+    <tbody>
+      <tr><td>speed, m/s</td><td><code>v<sub>i</sub> = 10 p<sub>i</sub></code>, from the weights of the model</td></tr>
+      <tr><td>hidden score</td><td><code>r<sub>i</sub> ~ Uniform[0,1)</code>, keyed hash of (key, words before, word)</td></tr>
+      <tr><td>distance to the finish line, m</td><td><code>L<sub>i</sub> = −100 ln r<sub>i</sub> ~ Exp(mean 100)</code></td></tr>
+      <tr><td>time, s</td><td><code>T<sub>i</sub> = L<sub>i</sub>/v<sub>i</sub> = −10 ln(r<sub>i</sub>) / p<sub>i</sub> ~ Exp(p<sub>i</sub>/10)</code></td></tr>
+      <tr><td>position after <em>t</em></td><td><code>10 p<sub>i</sub> t</code> — no <code>r</code> in it</td></tr>
+      <tr><td>first runner to arrive</td><td><code>argmin<sub>i</sub> T<sub>i</sub> = argmax<sub>i</sub> r<sub>i</sub><sup>1/p<sub>i</sub></sup></code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    The values 10 and 100 give the race units for a person: the speed of a sprinter, and a finish
+    line at approximately 100 metres. All the results above are correct without these two values.
+  </p>
+
+  <h3>The location of the watermark</h3>
+  <p>
+    If <em>i</em> wins, its distance is exponential with the mean <code>100 p<sub>i</sub></code>
+    metres. Thus the density for all the winners is
+    <code>f(L) = Σ e<sup>−L/100p<sub>i</sub></sup> / 100</code>, and the mean is
+    <code>100 Σ p<sub>i</sub><sup>2</sup></code>. This mean is less than 100 m, and this difference
+    is the signal. In text with no watermark, the distance of a word is exponential with the mean 100
+    and the standard deviation 100. Thus the <em>z</em> value is <code>(1 − mean/100) √N</code>.
+  </p>
+  <p class="aside">
+    The mean distance is the most simple test, but it is not the most sensitive test. The usual
+    detector adds <code>−ln(1 − r)</code> for the words in the text. That sum has a Gamma
+    distribution if there is no watermark, and it gives more power for the same difference.
+  </p>
+</section>
+
+<footer>
+  <p>
+    The scheme is the exponential watermark of Scott Aaronson, which is also the Gumbel-trick
+    watermark. The rule is <code>argmax r<sub>i</sub><sup>1/p<sub>i</sub></sup></code>, which is
+    equal to <code>argmin −ln(r<sub>i</sub>)/p<sub>i</sub></code>. This is the time in the race
+    above. Your browser calculates all the values on this page from a keyed hash. No value is
+    precalculated. The diagram uses a true scale in metres and in seconds. The track is 460 m long
+    and the clock shows 50 s. Marks at the edge show the 1% of finish lines and the few times that
+    are more than these limits.
+  </p>
+</footer>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>
