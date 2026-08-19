@@ -94,6 +94,13 @@ h1 em { color: var(--accent); }
 }
 .prose p { margin: 0 0 1.05rem; color: var(--ink-2); }
 .prose p strong { color: var(--ink); font-weight: 600; }
+.prose h3 {
+  font-weight: 600; color: var(--ink); font-size: 1.02rem;
+  margin: 2.1rem 0 .75rem; letter-spacing: -.005em;
+}
+.prose ul { margin: 0 0 1.05rem; padding-left: 1.15rem; color: var(--ink-2); }
+.prose li { margin: 0 0 .5rem; padding-left: .15rem; }
+.prose li strong { color: var(--ink); font-weight: 600; }
 
 .defs { margin: 0; }
 .defs dt {
@@ -154,7 +161,7 @@ button.live { background: var(--accent); border-color: var(--accent); color: #ff
 .cands { padding: .9rem 0 .3rem; display: flex; flex-direction: column; gap: .3rem; }
 .crow {
   display: grid; align-items: center; gap: .55rem;
-  grid-template-columns: 12px 8.5rem 1fr 3.4rem 13.2rem 1.6rem;
+  grid-template-columns: 12px 8.5rem 1fr 4.6rem 12.4rem 1.6rem;
   padding: .18rem 0;
 }
 .swatch { width: 11px; height: 11px; border-radius: 3px; }
@@ -166,9 +173,11 @@ button.live { background: var(--accent); border-color: var(--accent); color: #ff
 .crow input[type=text]:hover { border-color: var(--rule); }
 .crow input[type=text]:focus { outline: none; border-color: var(--accent); background: var(--bg); }
 .crow input[type=range] { width: 100%; accent-color: var(--cc); height: 20px; }
-.pct { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; font-family: ui-monospace, Menlo, monospace; }
+.wcell { display: grid; gap: 0; text-align: right; font-family: ui-monospace, Menlo, monospace; }
+.pct { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+.trk { font-size: 10.5px; font-style: normal; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .readout { display: grid; gap: 1px; font-size: 11px; font-family: ui-monospace, Menlo, monospace; color: var(--ink-3); white-space: nowrap; }
-.rline { display: grid; grid-template-columns: 4.4rem 3.7rem auto; gap: .35rem; align-items: baseline; }
+.rline { display: grid; grid-template-columns: 2.4rem 4.2rem auto; gap: .35rem; align-items: baseline; }
 .readout i { font-style: normal; opacity: .75; }
 .readout b { color: var(--ink-2); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
 .readout em { font-style: normal; color: var(--accent); font-weight: 600; }
@@ -177,12 +186,18 @@ button.live { background: var(--accent); border-color: var(--accent); color: #ff
 .rm[disabled] { opacity: .25; cursor: default; }
 .cand-foot { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; padding-bottom: .6rem; }
 
-/* ── ruler ──────────────────────────────────────────────────────────── */
-.ruler-cap { margin: 1.1rem 0 .5rem; font-size: 13.5px; color: var(--ink-2); }
-.ruler-cap strong { color: var(--ink); }
-.rulerwrap { width: 100%; overflow: hidden; }
-#rulers { display: block; width: 100%; height: auto; }
-.mark { transition: transform .5s cubic-bezier(.22,.85,.3,1); }
+/* ── race diagram ───────────────────────────────────────────────────── */
+.race-cap { margin: 1.1rem 0 .5rem; font-size: 13.5px; color: var(--ink-2); }
+.race-cap strong { color: var(--ink); }
+.racewrap { width: 100%; overflow: hidden; }
+#race { display: block; width: 100%; height: auto; }
+/* linear, and identical for both: the runners hold a constant speed and the
+   clock hand sweeps with them, so they all arrive at the same instant. */
+#winline { transition: transform .7s linear; }
+.mark    { transition: transform .7s linear; }
+@media (prefers-reduced-motion: reduce) {
+  #winline, .mark { transition: none; }
+}
 
 /* ── roll bar ───────────────────────────────────────────────────────── */
 .rollbar {
@@ -223,7 +238,8 @@ button.live { background: var(--accent); border-color: var(--accent); color: #ff
 .tlegend { display: inline-flex; align-items: center; gap: .35rem; }
 .tlegend i { display: inline-block; width: 2px; height: 11px; background: var(--ink); }
 
-#hist { display: block; width: 100%; height: 172px; }
+#histS { display: block; width: 100%; height: 130px; margin-top: .3rem; }
+#histT { display: block; width: 100%; height: 150px; }
 
 @media (max-width: 720px) {
   .crow { grid-template-columns: 12px 1fr 3.1rem 1.4rem; row-gap: .3rem; }
@@ -234,7 +250,7 @@ button.live { background: var(--accent); border-color: var(--accent); color: #ff
   .fields label { flex: 1 1 12rem; }
 }
 
-/* ── winner's hidden score panel ─────────────────────────────────── */
+/* ── stat blocks above the two histograms ────────────────────────── */
 .statrow { display: flex; align-items: center; gap: 1rem; margin-bottom: .7rem; flex-wrap: wrap; }
 .stat { display: flex; flex-direction: column; line-height: 1.1; }
 .statnum {
@@ -247,7 +263,7 @@ button.live { background: var(--accent); border-color: var(--accent); color: #ff
 .statcol .k { color: var(--ink-3); }
 .statcol .v { font-family: ui-monospace, Menlo, monospace; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .statcol .v.hot { color: var(--accent); font-weight: 600; }
-#hist2 { display: block; width: 100%; height: 150px; }
+#histD { display: block; width: 100%; height: 150px; }
 
 /* the winning row's readout, highlighted after each roll */
 .readout.won { color: var(--ink-2); }
@@ -258,3 +274,16 @@ p.aside {
   font-size: .93rem; color: var(--ink-3);
   border-left: 2px solid var(--rule-2); padding-left: .9rem; margin-top: 1.4rem;
 }
+
+/* ── appendix dictionary ────────────────────────────────────────────── */
+p.do {
+  font-size: .95rem; color: var(--ink-2); background: var(--bg);
+  border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+  border-radius: 8px; padding: .7rem .9rem; margin-top: 1.3rem;
+}
+.xtab { width: 100%; border-collapse: collapse; margin: 1rem 0 1.3rem; font-size: 13px; }
+.xtab th, .xtab td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.xtab th { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.xtab td:first-child { color: var(--ink); white-space: nowrap; }
+.xtab td:last-child { color: var(--ink-2); }
+.appendix { border-top: 1px solid var(--rule); }

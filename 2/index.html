@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fair Rulers — why always taking the highest score still samples the model's distribution</title>
-<meta name="description" content="An interactive explanation of Aaronson's exponential-scheme text watermark: every candidate token is measured on its own ruler, so deterministic max-picking reproduces the model's weights exactly.">
+<title>The Race — why a fully determined choice still samples the model's distribution</title>
+<meta name="description" content="An interactive explanation of Aaronson's exponential-scheme text watermark, run as a footrace: the model's weight sets how fast each word runs, every word's finish line is placed by a draw from one fair bag, and the first one home wins — which reproduces the model's weights exactly.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -16,63 +16,90 @@
 
 <header class="hero">
   <p class="eyebrow">Aaronson's exponential watermarking scheme</p>
-  <h1>Always take the highest score.<br><em>Still sample exactly from the model.</em></h1>
+  <h1>The next word is fully determined.<br><em>The model's distribution still comes out exactly
+    right.</em></h1>
   <p class="lede">
-    The watermark never flips a coin. Given the secret key and the words already written, the next
-    word is <strong>fully determined</strong> — it is whichever candidate scores highest. And yet, over a corpus,
-    the words come out distributed <strong>exactly</strong> according to the model's own weights.
+    This is a sampling scheme: its whole job is to emit words distributed like the model's own
+    weights. But it never flips a coin to do it. Given the secret key and the words already written,
+    the next word is <strong>fully determined</strong> &mdash; run the same text through twice and
+    you get the same word twice. The randomness it needs is not drawn at the time; it is computed
+    from the key.
   </p>
   <p class="lede">
-    That sounds impossible. It isn't, and the reason is almost embarrassingly physical: the scores
-    being compared are read off <strong>different rulers</strong>.
+    And the distribution still comes out <strong>exactly</strong> right. Not approximately. Exactly.
+  </p>
+  <p class="lede">
+    That sounds impossible. It isn't. The reason is the shape of the random numbers the scheme
+    hands out, and the easiest way to see it is to watch a footrace.
   </p>
 </header>
 
 <main>
 
+<!-- ──────────────────────────────────────────────────────────────────── -->
 <section class="prose">
-  <h2>Two numbers, and don't confuse them</h2>
+  <h2>Three things, and only one of them is random</h2>
+  <p>
+    Each candidate word is a runner. Every time the model needs a word, the runners race, and the
+    first one across its own finish line is the word that gets written down.
+  </p>
   <dl class="defs">
-    <dt>Hidden score <code>r</code></dt>
+    <dt>The speed — set by the model</dt>
     <dd>
-      A pseudorandom number in <code>[0,1)</code>, produced by a PRNG from
-      <em>(secret key, preceding words, this candidate word)</em>. Uniform. Produced by the identical
-      recipe for every candidate. <strong>The model's weights never touch it.</strong>
+      How fast a word runs is the model's weight, and that is all it is: a word the model gives
+      weight <em>p</em> runs at <code>10p</code> metres per second. Equal weights, equal speed.
+      Twice the weight, twice as fast. <strong>This is the only place the weight appears anywhere in
+      the scheme</strong> &mdash; and notice there is nothing unfair about it, because being
+      preferred <em>should</em> mean getting there sooner.
     </dd>
-    <dt>Derived score <code>y = r<sup>1/p</sup></code></dt>
+    <dt>The finish line &mdash; the one random thing</dt>
     <dd>
-      The number actually compared when we "take the highest". It is the <em>position</em> that the hidden
-      score maps to on this candidate's own ruler, read back onto <code>[0,1)</code>.
-      <strong>This is the only place the weight enters.</strong>
+      Every runner has its own finish line, and how far out it sits is pulled from the same bag:
+      around a hundred metres, produced by a pseudorandom function of <em>(secret key, preceding
+      words, this word)</em>. Identical recipe for every runner, so nobody's line is systematically
+      further away than anybody else's. <strong>The bag has never heard of the speeds.</strong>
+    </dd>
+    <dt>The time — what actually gets compared</dt>
+    <dd>
+      Time is distance over speed, and it is the only number the scheme ever looks at. First one
+      home wins. It gets its own clock, underneath the lanes, because a time is not a place on the
+      track. It is the one quantity computed from both the speed and the finish line; nothing else
+      in the machine uses both.
     </dd>
   </dl>
+  <p>
+    Notice that those first two never feed into each other. A weight is never used to work out a
+    distance, and a distance is never used to work out a speed &mdash; they are computed from
+    different things, by different parts of the system. The one calculation that uses both is the
+    division that turns them into a time, and that time is the only number the scheme ever compares.
+    Everything below follows from that.
+  </p>
 </section>
 
+<!-- ──────────────────────────────────────────────────────────────────── -->
 <section class="prose">
-  <h2>The ruler</h2>
+  <h2>Start with two words that the model likes equally</h2>
   <p>
-    Every candidate gets a ruler. All the rulers carry the <em>same engraving</em>: the same tick labels
-    <code>.9 .5 .2 .1 .05 .01</code>, laid out in the same pattern. The only difference between them is
-    <strong>scale</strong>. Candidate <em>i</em>'s ruler is printed at scale <code>1/p<sub>i</sub></code>:
-  </p>
-  <pre class="math">x  =  −ln(r) / p<sub>i</sub></pre>
-  <p>
-    Every ruler is <strong>anchored on the right</strong>, at the tick labelled <code>r = 1</code>, and
-    measures leftward: a hidden score <code>r</code> sits <code>−ln(r)/p<sub>i</sub></code> to the left
-    of the anchor. A heavy word (large <code>p</code>) gets a short, compact ruler hugging the anchor.
-    A light word gets a long one stretching away to the left. The PRNG picks a tick — fairly,
-    uniformly, the same way on every ruler. Then: <strong>the rightmost mark wins.</strong>
+    Two runners, same weight, so the same speed: <strong>5 m/s each</strong>. Each one's finish
+    line is placed by a draw from the same bag. Whoever drew the nearer line gets home first. There
+    is nothing to be suspicious of and nothing to check &mdash; by pure symmetry each word wins half
+    the time. It's a coin flip wearing running shoes.
   </p>
   <p>
-    The heavy word's marks stay near the anchor because its ruler is short. The light word's
-    <em>identical</em> draw gets flung far to the left, because its ruler is long. Nobody's draw was
-    tampered with. Only the printing.
+    Now make the model prefer <em>mat</em> twice as much. <em>mat</em> speeds up to
+    <strong>6.7 m/s</strong> and <em>floor</em> drops to <strong>3.3 m/s</strong>. Nobody's finish
+    line moved; the bag is exactly the bag it was. <em>floor</em> still wins plenty &mdash; a line
+    thirty metres out against a rival's at two hundred, and speed won't save anybody &mdash; just
+    less often. It wins <strong>exactly one time in three</strong>.
   </p>
-  <p>
-    Written out, the derived score is <code>ln(r)/p</code>. Exponentiating gives
-    <code>r<sup>1/p</sup></code>, which is the same ordering squeezed into <code>[0,1)</code> — that is
-    the form the panels below use, because on a bounded scale "fair" has a shape you can recognise at a
-    glance: a flat line.
+  <p class="do">
+    Press <em>Race</em> in the diagram below, then drag a weight slider. The slim bar under the lane
+    answers immediately: it is the ground that runner covers in ten seconds, so its length <em>is</em>
+    the weight, and you can read it off the metre scale. Now look at what <em>doesn't</em> answer
+    &mdash; inside the lane, the tinted stretch and the finish line at the end of it don't budge,
+    because the draw that placed them was fixed by the key and the words, which the slider never
+    touches. A weight can make a runner faster; it cannot move a finish line. (The counts underneath
+    do clear as you drag: races won under the old weights don't belong with the new ones.)
   </p>
 </section>
 
@@ -95,14 +122,21 @@
     <span class="mini">sliders are raw weights — they're normalised to sum to 1</span>
   </div>
 
-  <p class="ruler-cap">Every ruler hangs from the anchor at <code>r = 1</code> and measures leftward.
-    Same engraving on each, only the <em>scale</em> differs. <strong>Rightmost mark wins.</strong>
-    Each mark prints both of its numbers: the hidden score <code>r</code> that produced it and the derived
-    score <code>y</code> it turned into. The engraving on each ruler is in <em>hidden</em> score &mdash; its
-    spacing differs per ruler, because that is where the weight lives. The single axis underneath is the
-    <em>derived</em> score, shared by everyone, because <code>y</code> depends on the global position and
-    nothing else. Reading it, &ldquo;rightmost wins&rdquo; is simply &ldquo;largest <code>y</code> wins&rdquo;.</p>
-  <div class="rulerwrap"><svg id="rulers" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <p class="race-cap"><strong>The lanes are ground, and every lane is the same lane</strong> &mdash;
+    same length, same markings in the same places, lining up in columns down the figure. No handicap
+    anywhere. Each lane carries two bars, and they are deliberately kept apart.
+    <strong>Inside the lane is the distance</strong>: the tinted stretch is the ground that runner
+    has to cover this race, ending at the bold rule that is its <em>finish line</em>, placed by a
+    fresh draw every race and never influenced by the weights.
+    <strong>The slim bar underneath the lane is the speed</strong>: how far that runner gets in ten
+    seconds, which makes its length the model's weight &mdash; in these units the weight read off in
+    metres, so 75% is 75 m. It is the only one of the two a slider can move.
+    <strong>The strip underneath is the clock</strong>, the only place anything is ever compared:
+    each runner's time is stamped on it and the leftmost stamp wins. It always shows the same 0 s
+    to 50 s &mdash; the identical window the middle panel plots &mdash; so times past the
+    end are stamped hollow. Press <em>Race</em> and the runners run; each token stops where that
+    runner had got to at the instant the winner got home.</p>
+  <div class="racewrap"><svg id="race" xmlns="http://www.w3.org/2000/svg"></svg></div>
 
   <div class="rollbar">
     <div class="fields">
@@ -110,7 +144,7 @@
       <label>preceding words <input id="ctxInput" type="text" value="the cat sat on the" spellcheck="false"></label>
     </div>
     <div class="btns">
-      <button type="button" id="rollBtn" class="primary">Roll</button>
+      <button type="button" id="rollBtn" class="primary">Race</button>
       <button type="button" id="autoBtn">Auto</button>
       <button type="button" id="run1k">+1,000</button>
       <button type="button" id="run10k">+10,000</button>
@@ -120,157 +154,343 @@
 
   <div class="results">
     <div class="panel">
-      <h3>Win rate <span class="mini">vs. the model's weight</span></h3>
+      <h3>Share of wins <span class="mini">against the model's weight</span></h3>
       <div id="tally" class="tally"></div>
+      <p class="cap"><strong>This is the headline claim, measured.</strong> The bars are how often
+        each word actually won; the notch is the weight the model asked for. Run ten thousand races
+        and they land on top of each other. Nothing in the race was ever told to aim for this
+        &mdash; it falls out of the speeds.</p>
+      <canvas id="histS"></canvas>
+      <p class="cap">The chart is the same figures as they arrive: each word's share of wins so far,
+        against the weight it is meant to hit (dashed). Height is the share itself, 0 to 100%, the
+        same axis as the bars above. Sideways counts races, and each gridline is ten times the one
+        before, so the first race and the ten-thousandth both fit. The opening is
+        chaos &mdash; one race in, somebody has won 100% of them. By a hundred races the curves are
+        in the right neighbourhood, and from there they flatten onto the dashes and stay.</p>
     </div>
     <div class="panel">
-      <h3>Winner's <em>derived</em> score <span class="mini">where the winning mark landed</span></h3>
-      <canvas id="hist"></canvas>
-      <p class="cap"><strong>Flat is the whole proof.</strong> Take the winning mark and read its position
-        back onto <code>[0,1)</code> as <code>y = e<sup>&minus;d</sup> = r<sup>1/p</sup></code>, where
-        <code>d</code> is its distance from the anchor. If &ldquo;always take the highest&rdquo; were
-        secretly tilting anything, the winner would pile up near <code>1</code>. Instead candidate
-        <em>i</em>'s <code>y</code> has CDF <code>y<sup>p<sub>i</sub></sup></code>, so the maximum has CDF
-        <code>&prod; y<sup>p<sub>i</sub></sup> = y<sup>&Sigma;p</sup> = y</code> &mdash; exactly
-        <code>Uniform[0,1)</code>, with no <code>p</code> surviving anywhere. The winning position is
-        therefore indistinguishable from one fresh unweighted draw: it remembers neither how many
-        candidates competed nor how the weights were set, which is why stacking this choice token after
-        token never drifts away from the model's distribution. Drag the sliders and re-run &mdash; it stays
-        flat. Compare the next panel: the same winner's <em>hidden</em> score is <em>not</em> flat, and that
-        asymmetry is precisely where the watermark lives.</p>
+      <h3>The winning time <span class="mini">the invariant</span></h3>
+      <div class="statrow" id="timeStat"></div>
+      <canvas id="histT"></canvas>
+      <p class="cap">Set the weights however you like, add or remove runners, and the winning time
+        keeps the same distribution &mdash; mean <strong>10.0 s</strong>, every time. <strong>The
+        clock cannot tell what the model was thinking.</strong> A dead-even race and a 99-to-1 race
+        finish in the same spread of times, and so does a race with fifty runners: however the weight
+        is divided up, the clock sees exactly the race it would have seen from a single runner
+        carrying all of it. That is why adding a word never requires renormalising anything, and why
+        one token's race can follow another with nothing accumulating between them.</p>
+      <p class="cap">It also tells the detector where not to look. Who wins matches the model
+        exactly, so the winner's identity is no evidence of a watermark; the winning time is the same
+        whatever the setup, so it is no evidence either. That leaves one place for the watermark to
+        be, which is the next panel. Run ten thousand races, change the weights however you like, run
+        ten thousand more, and the same curve comes back.</p>
     </div>
     <div class="panel">
-      <h3>Winner's <em>hidden</em> score <span class="mini">the watermark signal</span></h3>
-      <div class="statrow" id="hidStat"></div>
-      <canvas id="hist2"></canvas>
-      <p class="cap">Given that <em>i</em> won, its hidden score is
-        <code>U<sup>p<sub>i</sub></sup></code>, so the density is
-        <strong>f(r) = &Sigma; r<sup>(1/p<sub>i</sub>)&minus;1</sup></strong> and the mean is
-        <strong>&Sigma; p<sub>i</sub>/(1+p<sub>i</sub>)</strong> &mdash; strictly above &frac12; for any
-        weights. Push one word towards certainty and watch it collapse to 0.5: that is why low-entropy
-        text cannot be watermarked.</p>
+      <h3>What the winner drew <span class="mini">the watermark</span></h3>
+      <div class="statrow" id="drawStat"></div>
+      <canvas id="histD"></canvas>
+      <p class="cap">Dashed line: the bag everyone draws from. Solid: how far out the
+        <em>winners'</em> finish lines were. Winners are not a fair sample of runners &mdash; they're
+        disproportionately the ones who drew a near line, so the solid curve sits left of the dashed
+        one. <strong>That gap is the entire watermark.</strong> Anyone with the key can recompute the
+        draw behind each word that was actually written and check whether those distances come up
+        suspiciously short.</p>
+      <p class="cap"><strong>The <em>z</em> figure above is that check as one number.</strong> It
+        says how unlikely the shortfall would be in text with no watermark: near 0 there is nothing
+        to see, and past 4 or 5 &mdash; where it turns red &mdash; the distances are far too short to
+        be chance. More words push it higher, so even a faint signal shows up if there is enough
+        text. Now push one word towards certainty, run another ten thousand, and watch the gap close
+        and <em>z</em> collapse with it.</p>
     </div>
   </div>
 </section>
 <!-- ──────────────────────────────────────────────────────────────────── -->
 
 <section class="prose">
-  <h2>Start at the base case, where nothing is weird</h2>
+  <h2>The runners always stand in the ratio of the weights</h2>
   <p>
-    <button type="button" class="jump" data-preset="equal2">Set 2 equal ↑</button>
-    Two words, equal weights. Both rulers are printed at the same scale, so they are
-    <em>identical objects</em>. The warp cancels. "Rightmost mark" means "closest to the anchor",
-    which means "largest <code>r</code>" — the naive story, exactly. 50/50, and no paradox in sight.
+    Watch the runners rather than the finish lines. How far one has got after <em>t</em> seconds
+    is just <code>10 p t</code> &mdash; speed times time, and the draw is nowhere in it. So at
+    <em>every instant of every race</em>, the runners stand in exactly the ratio of the model's
+    weights. Equal weights and they are dead level the whole way. Three to one and one of them is
+    always three times further down the track.
   </p>
   <p>
-    Which is the point: with equal weights the mechanism is <strong>invisible</strong>. Everything
-    interesting lives in the difference between the rulers.
-  </p>
-  <p>
-    <button type="button" class="jump" data-preset="tilt2">Set 2 tilted (75/25) ↑</button>
-    Now the second ruler is drawn three times as long. Same engraving, same tick labels, same uniform
-    draw — but a mark at <code>r = 0.5</code> sits three times further from the origin. Roll it a few
-    times by hand, then hit <em>+10,000</em>. It lands on 75/25.
+    That is the whole claim, made visible. The output distribution isn't approximately the model's
+    weights, or the weights with a correction term bolted on: the weights are laid out physically on
+    the ground, the entire time, and the only thing left to chance is where each runner's finish line
+    happens to sit. Run a race and then move a slider: nothing random moves &mdash; every finish
+    line stays exactly where it was, while the runners rearrange themselves into the new ratio.
   </p>
 </section>
 
 <section class="prose">
-  <h2>Why those lengths are exactly the right lengths</h2>
-  <p>The whole proof is four lines, and the middle two are where the magic is:</p>
-  <pre class="math block">
-r  ~  Uniform[0,1)        the hidden score. Same recipe for every candidate.
-E  =  −ln r  ~  Exp(1)    a fixed map. No weight appears in it.
-d  =  E / p<sub>i</sub>   ~  Exp(p<sub>i</sub>)   distance left of the anchor, on <em>this</em> ruler.
-
-rightmost mark  =  smallest d
-min over i of Exp(p<sub>i</sub>)  is attained by i  with probability  p<sub>i</sub> / Σp<sub>j</sub>  =  p<sub>i</sub></pre>
+  <h2>The speeds are the obvious thing. The bag is not.</h2>
   <p>
-    Dividing an <code>Exp(1)</code> by <code>p</code> gives an <code>Exp(p)</code> — that's just what
-    stretching a ruler does to the distribution living on it. And the minimum of independent
-    exponentials is won by each competitor in proportion to its rate. Done.
+    Making speed proportional to weight is the first thing anyone would try, and here is the good
+    news: it is <em>right</em>. All the subtlety in this scheme has been pushed into one place, and
+    it is not the part you were worried about. It's the shape of the bag.
   </p>
   <p>
-    The visible consequence: ruler length is proportional to <code>1/p</code>, and win odds are
-    proportional to <code>p</code>. So <strong>length × odds is the same number for every ruler on
-    screen</strong> — watch that figure at the end of the ratio line stay put while you drag the
-    sliders around.
+    Try the tempting bag &mdash; finish lines placed uniformly, anywhere from 0 m to 1000 m. Make
+    one runner twice as fast as the other and it wins <strong>75%</strong> of the
+    time, not the 66.7% the weights asked for. It is easy to see where the 75 comes from: the fast
+    one loses only when its own line lands more than twice as far out as its rival's, and with two
+    independent uniform draws that happens a quarter of the time. That quarter is a fact about
+    uniform draws and nothing else. It never had any reason to come out at the 2:1 the model asked
+    for, and it doesn't.
+  </p>
+  <p>
+    What fixes it is a bag with one particular property, and the way to see the property is to stop
+    the race and ask a question. A runner has covered 300 m and has not reached its line yet.
+    <em>How much further does it have to go, on average?</em>
+  </p>
+  <p>
+    Out of the uniform bag, the answer is <strong>350 m</strong>. Its line was somewhere in
+    0&ndash;1000 m; 300 m of that has been ruled out, so what's left is somewhere in 300&ndash;1000 m,
+    and the average of what remains is 350. At the start line the same question would have answered
+    500 m.
+    The runner is getting closer to done, and every metre it covers uses some of its distance up.
+  </p>
+  <p>
+    Out of the exponential bag, the answer is <strong>100 m</strong> &mdash; and 100 m is exactly what
+    it would have been at the start line, before the runner had moved at all. Having got 300 m in
+    doesn't make the line any nearer. Nor does 800 m: the answer is still 100 m. That is the property,
+    and it has a name: the bag is <em>memoryless</em>. The exponential is the only one that manages
+    it, and you get it for free from <code>−100 ln r</code>.
+  </p>
+  <p>
+    Now the race has a clean answer. Take any instant, and look at the next metre each runner is about
+    to cover. Its chance of hitting its line inside that metre is one in a hundred &mdash; the same
+    one in a hundred it faced at the gun, because nothing it has done has moved the line any nearer.
+    So in that instant, a runner covering ground twice as fast is twice as likely to be the one that
+    finishes; and since that holds at every instant of the race, it holds for the finish. The chance
+    that runner <em>i</em> gets home first is simply its share of the total speed of all the runners
+    put together,
+  </p>
+  <pre class="math">v<sub>i</sub> / Σ<sub>j</sub> v<sub>j</sub>   =   p<sub>i</sub> / Σ<sub>j</sub> p<sub>j</sub>   =   p<sub>i</sub></pre>
+  <p>
+    with no approximation and no correction term. That stays true whether there are two runners or
+    fifty thousand.
   </p>
 </section>
 
 <section class="prose">
   <h2>It scales, and that's not an accident</h2>
   <p>
-    <button type="button" class="jump" data-preset="five">Set 5 words ↑</button>
-    Ruler <em>i</em> depends on <code>p<sub>i</sub></code> and nothing else. Not on how many rivals
-    there are, not on what their weights are. Add a candidate, remove one, retune the whole
-    distribution — no ruler needs re-engraving except the one whose own weight changed.
+    Add a third word, a fifth, a fifty-thousandth. Nothing needs renormalising, because the race
+    doesn't have a normalisation step to begin with &mdash; the winner is just whoever got there
+    first, and adding another lane can only ever change who that is.
   </p>
   <p>
-    It is also exactly what the obvious alternative cannot do. Stretch each ruler linearly instead —
-    hidden score <code>r</code> landing at <code>r &times; L<sub>i</sub></code> — and the length that
-    gives the right answer depends on the <em>entire candidate set</em>, not on that word's own weight.
-    For two candidates you can just about force it; for three or more, no set of lengths works at all.
+    Try the <strong>long tail</strong> preset: one word at 96% sprinting at 9.6 m/s, four stragglers
+    at 1% each crawling along at 10 cm/s. The stragglers barely leave the start line before it's all
+    over, which is the honest picture &mdash; they are effectively never chosen. But <em>never</em>
+    is doing real work there: put one of their finish lines twenty metres out while the leader's
+    lands four hundred metres away, and the crawler wins. They win one race in a hundred, and the
+    share of wins panel finds that one.
+  </p>
+  <p>
+    Leave that preset running and look at the third panel, because it is where the long tail costs
+    you something. The word that gets written is nearly always the fast one, and it wins by being
+    fast rather than by anything it drew &mdash; so its finish line is barely constrained. The
+    winners' distances average <strong>92 m</strong> against the bag's 100, where two equal words
+    average 50. The solid curve has climbed almost on top of the dashed one, and there is almost
+    nothing left to see.
+  </p>
+  <p>
+    What that costs is text. An 8 m shortfall per word accumulates far more slowly than a 50 m one,
+    so where two equal words settle the question in about a hundred words, this preset needs a few
+    thousand, and one word at 99% &mdash; a 2 m shortfall &mdash; needs tens of thousands.
+    <strong>The more predictable the text, the less watermark there is in it</strong>, which is not a
+    shortcoming of the detector but a statement about the text. When the model was always going to
+    write that word, the choice carries no information, and a scheme that hides its mark in the
+    choice has nowhere to put it.
   </p>
 </section>
 
 <section class="prose">
-  <h2>The winning <em>derived</em> score tells you nothing</h2>
+  <h2>Winners drew short, and that's the whole signal</h2>
   <p>
-    Look at the middle panel. Read each winning mark as <code>y = r<sup>1/p</sup></code>. Candidate
-    <em>i</em>'s <code>y</code> has CDF <code>y<sup>p<sub>i</sub></sup></code>, and the CDF of a maximum
-    of independent things is the product of their CDFs:
-  </p>
-  <pre class="math">&prod;<sub>i</sub> y<sup>p<sub>i</sub></sup>  =  y<sup>&Sigma;p<sub>i</sub></sup>  =  y<sup>1</sup>  =  y</pre>
-  <p>
-    The winning derived score is <strong>Uniform[0,1)</strong>, exactly, with no <code>p<sub>i</sub></code> left
-    anywhere in it. That flat histogram is the real answer to "surely always taking the max distorts
-    something". The max is a clean, weight-free uniform every time.
+    Everything so far says the race is fair. So where does a watermark hide? Not in who wins &mdash;
+    that matches the model exactly, which is the point. Not in the winning time &mdash; that's the
+    same distribution no matter what. It hides in <strong>what the winner drew</strong>.
   </p>
   <p>
-    It is also the load-bearing step for everything else. Because the exponents add to one and the
-    product collapses, the scheme needs no renormalisation anywhere — which is what lets it run over a
-    50,000-token vocabulary, and what makes the winner's hidden score computable in closed form below.
+    Winners are selected, not sampled. A runner wins partly by drawing a near finish line, so the
+    winners' lines skew close: they average <code>100 Σ p<sub>i</sub><sup>2</sup></code> metres
+    against the bag's <code>100 m</code>. With two equal words that's <strong>50 m</strong> &mdash;
+    the word that got written had, on average, half the distance to cover that the bag hands out.
+    That is not subtle, and it is exactly what a detector looks for: take the text, recompute each
+    written word's draw from the key, and see whether those distances come up short.
+  </p>
+  <p>
+    Now the limitation. Push one word to 99% and the winners' average climbs to <strong>98 m</strong>
+    &mdash; almost the bag's own. That word wins because it is a hundred times faster than anything
+    else on the track, not because of anything it drew. Its finish line could have been almost
+    anywhere and it would still have won, so the distance carries no evidence. <strong>When the
+    model is already certain what comes next, there is nothing to hide a watermark in.</strong>
+    Low-entropy text cannot be watermarked, and the reason is right there in the panel.
   </p>
 </section>
 
 <section class="prose">
   <h2>What the key is doing in there</h2>
   <p>
-    Change the secret key. Every hidden score changes, so the winner may change. Change it a thousand
-    times and the win rates don't budge — you are re-rolling <em>which</em> word wins, never
-    <em>how often</em>.
+    Change the secret key. Every finish line moves, so the winner may change. Change it a thousand
+    times and the share of wins doesn't budge &mdash; you are re-drawing <em>which</em> word wins,
+    never <em>how often</em> each word wins. The key places the finish lines; the model sets the
+    speeds; only the speeds are allowed to affect the outcome distribution.
   </p>
   <p>
-    That gap is the watermark, and the third panel is where it becomes visible. Everything above says
-    the derived position leaks nothing. The winner's <strong>hidden</strong> score is a different story:
-    it does not sit at 0.5.
+    That split is what makes the scheme useful. Hold the key and the context fixed and the race is
+    completely deterministic &mdash; same word, every time, which is what lets a detector recompute
+    it later. Vary the context, as real text does, and the finish lines churn like fresh
+    randomness. The scheme gets to be reproducible and unpredictable at once, from opposite ends of
+    the same function.
   </p>
-  <p>
-    The reason is short. The winning derived score is <code>Uniform[0,1)</code>, and if <em>i</em> won
-    then <code>r = y<sup>p<sub>i</sub></sup></code>, so the winner's hidden score is
-    <code>U<sup>p<sub>i</sub></sup></code> — a uniform pushed <em>up</em>, because raising a number
-    below 1 to a power below 1 makes it bigger. Averaging over who wins:
-  </p>
-  <pre class="math block">
-density   f(r)  =  Σ<sub>i</sub> r<sup>(1/p<sub>i</sub>) − 1</sup>          mean  =  Σ<sub>i</sub> p<sub>i</sub> / (1 + p<sub>i</sub>)
+</section>
 
-two equal words   f(r) = 2r          mean = 2/3   ≈ 0.667,  not 0.5
-five words        (the preset)       mean       ≈ 0.762</pre>
+<section class="prose appendix">
+  <h2>The maths, if you want it</h2>
   <p>
-    Strictly above ½ for any weights, with more candidates pushing it higher. That is the entire signal
-    a detector reads: recompute the hidden score of each emitted word and check whether the average
-    runs hot. The panel shows a z-score against the no-watermark null, which at ten thousand rolls is
-    enormous.
+    The race is not a metaphor with the numbers filed off &mdash; it <em>is</em> the algorithm,
+    relabelled. The scheme has three moving parts, and the race has one physical thing standing in
+    for each of them.
+  </p>
+
+  <h3>1. The weights &mdash; what the model asked for</h3>
+  <p>
+    At every step the model hands over a weight <code>p<sub>i</sub></code> for each candidate word,
+    summing to 1. That is the distribution the output is supposed to reproduce, and it is the only
+    part of the machine that knows anything about language. In the race it becomes a speed,
+    <code>v<sub>i</sub> = 10 p<sub>i</sub></code> metres per second &mdash; the one place a weight is
+    ever read.
+  </p>
+
+  <h3>2. The hidden score &mdash; one fair number per candidate</h3>
+  <p>
+    Each candidate is then assigned a number <code>r<sub>i</sub></code> in <code>[0,1)</code>,
+    computed as a keyed pseudorandom function of <em>(secret key, preceding words, this word)</em>.
+    Two properties of that assignment do all the work:
+  </p>
+  <ul>
+    <li><strong>It is fair.</strong> Every candidate's number is uniform on <code>[0,1)</code>, and it
+      is produced the same way whatever the model happens to think of that word. The weights have no
+      influence here at all: nothing produced in part 1 is an input to part 2.</li>
+    <li><strong>It only looks random.</strong> Nothing is drawn at the time and no coin is flipped.
+      Without the key the numbers are unpredictable; with the key anyone can recompute every one of
+      them later from the text alone, which is the entire basis of detection.</li>
+  </ul>
+  <p>
+    And that is all of part 2. A fair number per candidate, and nothing whatever done to it. In the
+    race it is the finish line: where that runner's line falls is a function of <code>r<sub>i</sub></code>
+    and of nothing else, the same function for every runner. Which function it is belongs to part 3,
+    because on its own it would be an arbitrary choice of ruler &mdash; it only means anything
+    alongside what part 3 does next.
+  </p>
+
+  <h3>3. The decision score &mdash; the function that puts the two together</h3>
+  <p>
+    Finally the weight and the hidden score are combined into a single number per candidate, and the
+    largest one is written down:
+  </p>
+  <pre class="math">s<sub>i</sub>  =  r<sub>i</sub><sup>1/p<sub>i</sub></sup>          emit  argmax<sub>i</sub> s<sub>i</sub></pre>
+  <p>
+    "Always take the highest" is a completely determined rule &mdash; that is the point, and it is
+    where the paradox lives. So the whole design problem is to find a combining function for which
+    that rule nonetheless emits words distributed like the weights. This is such a function, and it
+    is exact. Notice that <code>p</code> and <code>r</code> meet here for the first time, and that
+    this is the only line in the scheme anybody had a choice about.
   </p>
   <p>
-    <button type="button" class="jump" data-preset="skew">Try the long tail ↑</button>
-    Now drag one weight to the top of its range and the rest to the bottom. The mean slides back towards
-    0.5 and the z-score collapses. When the model is already certain what comes next, there is no room
-    to hide anything — <strong>a watermark can only ride on entropy the model was going to spend
-    anyway.</strong> That is the scheme's real limitation, and it falls straight out of the same formula.
+    The race is that same score in different coordinates. Take <code>−ln</code> of it &mdash; a
+    decreasing function, so it flips which end you read from and changes nothing else &mdash; and
+    multiply by 10, which is a positive constant and so changes nothing at all:
+  </p>
+  <pre class="math">−10 ln s<sub>i</sub>  =  −10 ln(r<sub>i</sub>) / p<sub>i</sub>  =  (−100 ln r<sub>i</sub>) / (10 p<sub>i</sub>)  =  L<sub>i</sub> / v<sub>i</sub>  =  T<sub>i</sub></pre>
+  <p>
+    So the metres and the metres per second are not extra machinery laid on top of the hidden score.
+    <strong>They are the numerator and the denominator of Aaronson's score, once you take its
+    logarithm</strong> — and the logarithm belongs to the score, not to the draw. Largest
+    <code>s</code>, shortest <code>T</code>, same word, always. <em>Take the highest score</em> and
+    <em>first past the post</em> are one rule seen from two ends.
+  </p>
+  <p>
+    Splitting it that way is what makes the rule readable, because each half is now something you can
+    look at. The denominator is the weight. The numerator, <code>L = −100 ln r</code>, is the hidden
+    score re-expressed as a distance &mdash; one-to-one and reversible, with
+    <code>r = e<sup>−L/100</sup></code> taking you straight back, which is how a detector recovers
+    <code>r</code> from a word. The map is steep near <code>r = 0</code>: the bottom hundredth of the
+    interval has to cover every distance past 460 m. That is why the far tail is thin — not because
+    the draws bunch up anywhere, they don't, but because a sliver of <code>[0,1)</code> is
+    responsible for an unbounded stretch of ground.
+  </p>
+  <p>
+    And because <code>r</code> is uniform, the distances that come out can be read off in one line
+    &mdash; for a uniform number the chance of landing below any level <code>u</code> is exactly
+    <code>u</code>:
+  </p>
+  <pre class="math">P(L > x)  =  P(−100 ln r > x)  =  P(r &lt; e<sup>−x/100</sup>)  =  e<sup>−x/100</sup></pre>
+  <p>
+    That is the exponential with mean 100 m, and the property the race runs on is one division away.
+    The chance of still having more than <code>x</code> metres to go is
+    <code>e<sup>−x/100</sup></code>, so the chance of still having more than <code>y</code> further
+    <em>given</em> you have already passed <code>x</code> is
+  </p>
+  <pre class="math">e<sup>−(x+y)/100</sup> / e<sup>−x/100</sup>  =  e<sup>−y/100</sup></pre>
+  <p>
+    &mdash; the same as it was at the start line, whatever <code>x</code> is. A runner 300 m in still
+    has an <code>Exp(mean 100)</code> stretch ahead of it, exactly as it did before it moved. Which
+    gives the answer directly: the chance of finishing inside the next metre is <code>1/100</code> for
+    everybody at every moment, so the next one home is <em>i</em> with probability proportional to
+    <code>v<sub>i</sub></code>, and therefore so is the first. In algebra, <code>−ln r</code> is <code>Exp(1)</code>, so
+    <code>T<sub>i</sub></code> is <code>Exp(p<sub>i</sub>/10)</code>, and the smallest of independent
+    exponentials is attained by <em>i</em> with probability
+    <code>p<sub>i</sub> / Σp<sub>j</sub> = p<sub>i</sub></code> &mdash; the weight itself, with no
+    approximation, no correction term and nothing to renormalise, for two candidates or fifty
+    thousand. That smallest value is <code>Exp(Σp<sub>j</sub>/10) = Exp(1/10)</code> whatever the
+    weights were, which is why the winning time refuses to move.
+  </p>
+  <p>
+    Turning a uniform number into a draw from some other distribution this way is a standard move
+    with a name, <em>inverse transform sampling</em>, and the choice of which distribution is the
+    whole of the design. Swap the exponential ruler for a plain one, <code>L = 1000 r</code>, keep
+    the identical keyed number and the identical first-past-the-post, and the race still runs
+    perfectly fairly &mdash; it just answers the wrong question: a word the model wanted two thirds
+    of the time gets written three quarters of the time. Nothing about the hidden score changed
+    between those two schemes. It couldn't have; the key had already settled it. Only this last line
+    changed.
+  </p>
+
+  <h3>The dictionary</h3>
+  <table class="xtab">
+    <thead><tr><th>in the race</th><th>in the scheme</th></tr></thead>
+    <tbody>
+      <tr><td>speed, m/s</td><td><code>v<sub>i</sub> = 10 p<sub>i</sub></code>, from the model's weights</td></tr>
+      <tr><td>the draw from the bag</td><td><code>r<sub>i</sub> ~ Uniform[0,1)</code>, keyed hash of (key, context, word)</td></tr>
+      <tr><td>distance to the finish line, m</td><td><code>L<sub>i</sub> = −100 ln r<sub>i</sub> ~ Exp(mean 100)</code></td></tr>
+      <tr><td>finishing time, s</td><td><code>T<sub>i</sub> = L<sub>i</sub>/v<sub>i</sub> = −10 ln(r<sub>i</sub>) / p<sub>i</sub> ~ Exp(p<sub>i</sub>/10)</code></td></tr>
+      <tr><td>ground covered by <em>t</em></td><td><code>10 p<sub>i</sub> t</code> — no <code>r</code> in it</td></tr>
+      <tr><td>first one home</td><td><code>argmin<sub>i</sub> T<sub>i</sub> = argmax<sub>i</sub> r<sub>i</sub><sup>1/p<sub>i</sub></sup></code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    The 10 and the 100 are there only to put the race in human units &mdash; a sprinter's speed, and
+    a finish line about a hundred metres out. Every claim here survives dropping them.
+  </p>
+
+  <h3>Where the watermark is</h3>
+  <p>
+    Conditioned on <em>i</em> winning, the distance to its line was exponential with mean
+    <code>100 p<sub>i</sub></code> metres, so across winners the density is
+    <code>f(L) = Σ e<sup>−L/100p<sub>i</sub></sup> / 100</code> with mean
+    <code>100 Σ p<sub>i</sub><sup>2</sup></code> &mdash; short of the bag's 100 m, and that shortfall
+    is the signal. With no watermark, the emitted word's draw would be an ordinary exponential with
+    mean 100 and standard deviation 100, so the z-score shown is <code>(1 − mean/100) √N</code>.
   </p>
   <p class="aside">
-    Mean-of-<code>r</code> is the easiest detector to read, not the sharpest. The standard one sums
+    Mean distance is the easiest detector to read, not the sharpest. The standard one sums
     <code>−ln(1 − r)</code> over the emitted tokens, which is Gamma-distributed under the null and has
     more power against the same alternative. Same signal, tighter test.
   </p>
@@ -280,8 +500,11 @@ five words        (the preset)       mean       ≈ 0.762</pre>
   <p>
     Scheme: Scott Aaronson's exponential / Gumbel-trick watermark
     (<code>argmax r<sub>i</sub><sup>1/p<sub>i</sub></sup></code>, equivalently
-    <code>argmin −ln(r<sub>i</sub>)/p<sub>i</sub></code>, which is the distance the rulers here draw). Every number on this page is computed live
-    in your browser from a keyed hash — nothing is precomputed or faked.
+    <code>argmin −ln(r<sub>i</sub>)/p<sub>i</sub></code>, which is the finishing time raced above).
+    Every number here is computed live in your browser from a keyed hash &mdash; nothing is
+    precomputed or faked. The diagram is drawn to scale in metres and in seconds; the track is 460 m
+    long and the clock runs to 50 s, and the one per cent of finish lines and the few times that fall
+    beyond those are marked at the edge rather than redrawn.
   </p>
 </footer>
 
