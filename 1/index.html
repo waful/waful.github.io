@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Always Take the Highest. Still a Coin Flip.</title>
+<meta name="description" content="Why a watermarking rule that always selects the maximum score leaves a language model's output distribution exactly intact — and where the detectable signal hides instead.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>🪙</text></svg>">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+
+<button class="theme-toggle" id="theme-toggle" aria-label="Toggle colour theme" title="Toggle colour theme"></button>
+
+<header class="masthead">
+  <p class="eyebrow">Text watermarking · the two-word base case</p>
+  <h1>Always take the highest.<br>Still a coin flip.</h1>
+  <p class="standfirst">
+    Aaronson's watermarking scheme throws away random sampling and replaces it with a rigid rule:
+    score every candidate word, then <em>always take the largest score</em>. Surely that collapses onto
+    one word. It doesn't. With two equally-likely words the output stays exactly 50/50 — and yet the text
+    still carries a signal that anyone holding the key can find. This page takes the smallest possible
+    case and shows both halves of that.
+  </p>
+</header>
+
+<main>
+
+<!-- ============================ 1 · THE SETUP ============================ -->
+<section class="act" id="setup">
+  <div class="act-head">
+    <span class="act-num">The setup</span>
+    <h2>Two words, evenly matched</h2>
+  </div>
+
+  <div class="prose">
+    <p>
+      A model is completing <span class="ctx">The cat sat on the ___</span>. To keep everything visible
+      we allow exactly two candidates, and the model considers them equally likely:
+      <strong class="w1">mat</strong> at 0.50 and <strong class="w2">rug</strong> at 0.50. A normal sampler
+      would flip a coin. The watermarking scheme does this instead:
+    </p>
+  </div>
+
+  <div class="rulebox">
+    <div class="rulestep">
+      <span class="rulestep-label">1 · Hidden score</span>
+      <code class="rulestep-formula">r<sub>i</sub> = PRF(key, preceding words, word<sub>i</sub>)</code>
+      <p>A pseudorandom number in (0,&nbsp;1), uniform. Reproducible by anyone holding the key, and by
+        nobody else. This is the number the reader never sees.</p>
+    </div>
+    <div class="rulearrow" aria-hidden="true">→</div>
+    <div class="rulestep">
+      <span class="rulestep-label">2 · Derived score</span>
+      <code class="rulestep-formula">s<sub>i</sub> = r<sub>i</sub><sup>1/p<sub>i</sub></sup> = r<sub>i</sub><sup>2</sup></code>
+      <p>The hidden score bent by the word's intended weight. Both our words have <em>p</em>&nbsp;=&nbsp;0.5,
+        so both get squared.</p>
+    </div>
+    <div class="rulearrow" aria-hidden="true">→</div>
+    <div class="rulestep is-accent">
+      <span class="rulestep-label">3 · Select</span>
+      <code class="rulestep-formula">argmax<sub>i</sub> s<sub>i</sub></code>
+      <p>Take the largest. No coin flip, no temperature, no sampling. Every single position.</p>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p class="callout callout-q">
+      Fix the key and fix the preceding words and there is exactly one possible output. No randomness
+      survives at the moment of choosing. So where does a 50/50 split come from?
+    </p>
+  </div>
+</section>
+
+<!-- ======================== 2 · WHY THIS FEELS WRONG ======================== -->
+<section class="act" id="fear">
+  <div class="act-head">
+    <span class="act-num">1</span>
+    <h2>Why this feels wrong</h2>
+    <p class="act-sub">The intuition that "always take the highest" must collapse onto one word is not
+      naive. It is correct — about a different algorithm.</p>
+  </div>
+
+  <div class="prose">
+    <p>
+      Below are two passages. <strong>Both use the identical rule</strong> — take the word with the higher
+      score, every position, no exceptions. Both draw their scores from the same pseudorandom function.
+      They differ in exactly one respect: whether the scores are drawn <em>once</em> and reused, or drawn
+      <em>fresh at every position</em>.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <button class="btn btn-primary" id="b2-regen">New key</button>
+      <span class="ctl-note" id="b2-key"></span>
+    </div>
+
+    <div class="strip-block">
+      <div class="strip-head">
+        <span class="strip-title">Scores drawn <strong>once</strong>, then reused</span>
+        <span class="strip-note" id="b2-frozen-scores"></span>
+      </div>
+      <div class="chips" id="b2-frozen-chips"></div>
+      <div class="strip-foot" id="b2-frozen-count"></div>
+    </div>
+
+    <div class="strip-block">
+      <div class="strip-head">
+        <span class="strip-title">Scores drawn <strong>fresh at every position</strong></span>
+        <span class="strip-note">the preceding words feed the PRF, so every position gets its own pair</span>
+      </div>
+      <div class="chips" id="b2-fresh-chips"></div>
+      <div class="strip-foot" id="b2-fresh-count"></div>
+    </div>
+
+    <div class="legend" id="b2-legend"></div>
+
+    <div class="insight">
+      <strong>The rule is not what makes the top row degenerate.</strong> Constancy is. When a score is a
+      fixed property of a word, the same word wins forever — that is exactly what greedy decoding over
+      fixed logits does, and it is the picture your intuition was reaching for. The watermarking scheme
+      never has fixed scores: the preceding words are an input to the PRF, so the numbers are rebuilt from
+      scratch at every position. "Always take the highest" does not mean "always take the same one."
+      It means <em>take whoever drew the higher number this time</em>.
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 3 · THE RULE IS LABEL-BLIND ======================= -->
+<section class="act" id="symmetry">
+  <div class="act-head">
+    <span class="act-num">2</span>
+    <h2>The rule never sees which word is which</h2>
+    <p class="act-sub">Once the scores are redrawn each time, the 50/50 isn't luck. It's forced.</p>
+  </div>
+
+  <div class="prose">
+    <p>
+      Here are twelve consecutive positions with the labels stripped off. Each row is a pair of hidden
+      scores; the circled one is the winner. Before revealing anything &mdash; can you tell which column
+      is <strong class="w1">mat</strong>?
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="anon" id="b3-table"></div>
+    <div class="controls controls-end">
+      <button class="btn btn-primary" id="b3-reveal">Reveal the labels</button>
+      <button class="btn btn-ghost" id="b3-new">New positions</button>
+    </div>
+
+    <div class="insight">
+      <strong>Neither can the rule.</strong> The selection step takes two numbers and returns the larger.
+      Nothing about a word's identity reaches it &mdash; the words only get attached afterwards. So swap
+      the labels and the procedure is bit-for-bit identical, which forces
+      <code>P(mat) = P(rug)</code>. Two numbers that must sum to one and must be equal can only be
+      <sup>1</sup>&frasl;<sub>2</sub> each. That is the whole proof for this case: no integral, no area,
+      just the observation that both scores came out of the same hat and the rule cannot tell them apart.
+    </div>
+  </div>
+</section>
+
+<!-- =========================== 4 · THE EXPONENT =========================== -->
+<section class="act" id="exponent">
+  <div class="act-head">
+    <span class="act-num">3</span>
+    <h2>What about the exponent?</h2>
+    <p class="act-sub">Squaring both scores looks like it should do something. It does nothing at all,
+      and here is the fifteen-second reason.</p>
+  </div>
+
+  <div class="panel">
+    <figure class="chart-card">
+      <figcaption>
+        <span class="chart-title">Hidden scores, then derived scores</span>
+        <span class="chart-sub">Both words have the same weight, so both get the same exponent.</span>
+      </figcaption>
+      <div id="b4-fig"></div>
+      <div class="legend" id="b4-legend"></div>
+    </figure>
+    <div class="controls">
+      <button class="btn" id="b4-redraw">Draw another pair</button>
+      <span class="ctl-note">press it as often as you like — the arrows will never cross</span>
+    </div>
+
+    <div class="insight">
+      Squaring drags both numbers toward zero, but it is the <em>same</em> function applied to
+      <em>both</em>, and it is increasing: if <code>a &gt; b</code> then <code>a² &gt; b²</code>, always.
+      A transformation that cannot reorder two numbers cannot change which one is the maximum. So for
+      equal weights the derived score is decoration &mdash; picking the larger derived score is picking the
+      larger hidden score. The exponent only starts doing real work when the weights differ, which is a
+      different page.
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 5 · THE TALLY ============================ -->
+<section class="act" id="tally">
+  <div class="act-head">
+    <span class="act-num">4</span>
+    <h2>Fifty-fifty, confirmed</h2>
+    <p class="act-sub">The argument says the split is forced. Twenty thousand positions agree.</p>
+  </div>
+
+  <div class="panel">
+    <figure class="chart-card">
+      <figcaption>
+        <span class="chart-title">Running share of <span class="w1">mat</span> as the passage grows</span>
+        <span class="chart-sub">Log scale, so the early noise is visible. The funnel is where a genuinely
+          fair coin lands 95% of the time; the trace stays inside it and tightens onto 0.5.</span>
+      </figcaption>
+      <div id="b5-trace"></div>
+      <div class="legend" id="b5-legend"></div>
+      <details class="tableview"><summary>Table view</summary><div id="b5-table"></div></details>
+    </figure>
+
+    <div class="stat-row">
+      <div class="stat">
+        <span class="stat-label">Positions written</span>
+        <span class="stat-value" id="b5-n">—</span>
+        <span class="stat-note">each one chosen by taking the maximum, never by sampling</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Share of <span class="w1">mat</span></span>
+        <span class="stat-value" id="b5-share">—</span>
+        <span class="stat-note" id="b5-share-note">against an intended 50.00%</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= 6 · THE TURN ============================= -->
+<section class="act" id="turn">
+  <div class="act-head">
+    <span class="act-num">5</span>
+    <h2>The same draws, a different question</h2>
+    <p class="act-sub">If the words are a perfect coin flip, there is nothing to detect. So the signal
+      must be somewhere else — and it is somewhere very specific.</p>
+  </div>
+
+  <div class="prose">
+    <p>
+      Everything so far asked <em>which word won</em>. Ask instead: <em>how high was the winning score?</em>
+      Same passage, same draws, second question. The winner is by definition the larger of the two numbers,
+      and the larger of two draws is not an average draw &mdash; it skews high, necessarily and every time.
+    </p>
+    <p>
+      For two uniform draws the answer is exact and worth memorising:
+      the maximum has density <code>2r</code> and mean
+      <strong><sup>2</sup>&frasl;<sub>3</sub></strong>, not <sup>1</sup>&frasl;<sub>2</sub>.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="turn-grid">
+      <figure class="chart-card">
+        <figcaption>
+          <span class="chart-title">Which word won?</span>
+          <span class="chart-sub">Dead even. No signal here.</span>
+        </figcaption>
+        <div id="b6-words"></div>
+        <div class="legend" id="b6-legend-w"></div>
+        <details class="tableview"><summary>Table view</summary><div id="b6-words-table"></div></details>
+      </figure>
+
+      <figure class="chart-card">
+        <figcaption>
+          <span class="chart-title">How high was the winner's hidden score?</span>
+          <span class="chart-sub">Skewed high, exactly as predicted. All the signal is here.</span>
+        </figcaption>
+        <div id="b6-hidden"></div>
+        <div class="legend" id="b6-legend-h"></div>
+        <details class="tableview"><summary>Table view</summary><div id="b6-hidden-table"></div></details>
+      </figure>
+    </div>
+
+    <div class="insight">
+      <strong>The maximum is biased as a number, not as a label.</strong> That single distinction is the
+      whole resolution. Taking the larger of two draws tells you nothing about <em>which</em> draw it was —
+      that stays a coin flip — but it tells you a great deal about <em>how large</em> it was. The scheme
+      spends the second fact and leaves the first one untouched.
+    </div>
+
+    <figure class="chart-card">
+      <figcaption>
+        <span class="chart-title">And the winner's derived score, for completeness</span>
+        <span class="chart-sub">Squaring a score with density 2r gives back a flat one. Perfectly uniform,
+          mean 0.500 — the quantity the rule actually compares carries no trace of having been maximised.</span>
+      </figcaption>
+      <div id="b6-derived"></div>
+      <div class="legend" id="b6-legend-d"></div>
+      <details class="tableview"><summary>Table view</summary><div id="b6-derived-table"></div></details>
+    </figure>
+  </div>
+</section>
+
+<!-- =========================== 7 · VERIFICATION =========================== -->
+<section class="act" id="verify">
+  <div class="act-head">
+    <span class="act-num">6</span>
+    <h2>Proving it: the same text, read with two keys</h2>
+    <p class="act-sub">A mean of 2/3 is only evidence if it needs the key to see. Here is the test.</p>
+  </div>
+
+  <div class="prose">
+    <p>
+      Below is a 200-word passage written by the scheme under a key you can see. A detector is given
+      <em>only the text</em> and a key of its own. It walks the passage, and at each position recomputes
+      the hidden score of the word that was actually written &mdash; something it can only do if its key
+      is right.
+    </p>
+    <p>
+      Type the correct key and the scores run high. Type anything else and they are uniform noise.
+      <strong>The text does not change between the two readings.</strong>
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <label class="ctl">
+        <span class="ctl-label">Key the passage was written with</span>
+        <input type="text" id="b7-genkey" value="hunter2" readonly>
+      </label>
+      <label class="ctl">
+        <span class="ctl-label">Key the detector is using</span>
+        <input type="text" id="b7-detkey" value="guess123" spellcheck="false" autocomplete="off">
+      </label>
+      <button class="btn" id="b7-right">Use the correct key</button>
+      <button class="btn btn-ghost" id="b7-wrong">Use a wrong key</button>
+    </div>
+
+    <div class="verdict" id="b7-verdict"></div>
+
+    <div class="stat-row">
+      <div class="stat">
+        <span class="stat-label">Mean recovered score — correct key</span>
+        <span class="stat-value" id="b7-mean-right">—</span>
+        <span class="stat-note">exact prediction 0.667 ± 0.017 at this length</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Mean recovered score — detector's key</span>
+        <span class="stat-value" id="b7-mean-your">—</span>
+        <span class="stat-note" id="b7-mean-your-note">&nbsp;</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Share of <span class="w1">mat</span> in the passage</span>
+        <span class="stat-value" id="b7-share">—</span>
+        <span class="stat-note" id="b7-share-note">a property of the text — identical under either key</span>
+      </div>
+    </div>
+
+    <figure class="chart-card">
+      <figcaption>
+        <span class="chart-title">Cumulative detection score &Sigma; &minus;ln(1 &minus; r)</span>
+        <span class="chart-sub">With the key the score climbs at 1.5 per word; without, at 1.0. The band is
+          where an unwatermarked passage lands roughly 95% of the time — which is why the verdict is called
+          at the stricter +4σ line rather than at the edge of the band, where about one wrong key in 36
+          would clear it by luck alone.</span>
+      </figcaption>
+      <div id="b7-chart"></div>
+      <div class="legend" id="b7-legend"></div>
+      <details class="tableview"><summary>Table view</summary><div id="b7-table"></div></details>
+    </figure>
+
+    <figure class="chart-card">
+      <figcaption>
+        <span class="chart-title">The passage under inspection</span>
+        <span class="chart-sub">Hover a word to see the score each key recovers for it. The words are the
+          same in both readings — only the numbers behind them differ.</span>
+      </figcaption>
+      <div class="chips chips-passage" id="b7-passage"></div>
+    </figure>
+
+    <div class="insight" id="b7-insight"></div>
+  </div>
+</section>
+
+<!-- ============================== CLOSING ============================== -->
+<section class="act" id="closing">
+  <div class="act-head">
+    <span class="act-num">Where this leaves you</span>
+    <h2>What was actually traded</h2>
+  </div>
+  <div class="prose">
+    <p>
+      Nothing was taken from the reader. The distribution over words is exactly the one the model asked
+      for &mdash; not approximately, not on average over many passages, but exactly, and the argument for
+      it is a symmetry that takes one line.
+    </p>
+    <p>
+      What was given up is the <em>independence between the text and the key</em>. Before watermarking,
+      knowing the key told you nothing about the text. After, the key lets you recompute a number for every
+      word and find those numbers running at 2/3 instead of 1/2. The marginal distribution is preserved;
+      the joint distribution of (text, key) is not, and that gap is the entire watermark.
+    </p>
+    <p class="callout callout-key">
+      The free lunch was never free. It was paid for in a currency the reader cannot see and the
+      key-holder can.
+    </p>
+    <p>
+      Two words at equal weight is the smallest case, chosen because the exponent cancels and the symmetry
+      argument is airtight. The general scheme keeps the same guarantee for any number of candidates at
+      any weights &mdash; there the exponent stops being decoration and starts doing the work, and the
+      argument that replaces symmetry is the exponential race.
+    </p>
+  </div>
+</section>
+
+<footer class="footer">
+  <p>
+    The construction shown is Scott Aaronson's watermarking scheme (OpenAI, 2022&ndash;23), which uses the
+    exponential / Gumbel-max reparameterisation of categorical sampling. Every number on this page is
+    computed live in your browser from the real scheme &mdash; the generator, the detector and the
+    pseudorandom function are all doing what they claim.
+  </p>
+  <p class="footer-meta">Static HTML, CSS and JavaScript. No build step, no dependencies, no network calls.</p>
+</footer>
+
+</main>
+
+<script src="assets/rng.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
