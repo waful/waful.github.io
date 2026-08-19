@@ -33,7 +33,7 @@ const PRESETS = {
   tilt2:  [['mat',75], ['floor',25]],
   three:  [['mat',60], ['floor',30], ['roof',10]],
   five:   [['mat',80], ['floor',40], ['roof',20], ['table',10], ['windowsill',10]],
-  skew:   [['mat',70], ['floor',10], ['roof',10], ['table',5], ['windowsill',5]]
+  skew:   [['mat',96], ['floor',1], ['roof',1], ['table',1], ['windowsill',1]]
 };
 
 /* ───────────────────────────── state ───────────────────────────── */
