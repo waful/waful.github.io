@@ -97,6 +97,11 @@ function weights() {
 const dOf = (r, p) => -Math.log(r) / p;
 /* the same ordering on the bounded scale: y = e^(-d) = r^(1/p), CDF y^p */
 const yOf = (r, p) => Math.pow(r, 1 / p);
+/* scores print as .7234 — leading zero dropped so the digits line up in narrow columns */
+const fmtR = v => v.toFixed(4).replace(/^0/, '');
+const fmtY = v => (v >= 1e-3 ? v.toFixed(4).replace(/^0/, '') : v.toExponential(1));
+/* both scores for one candidate, in the order the page defines them */
+const markLabel = (r, p) => 'r ' + fmtR(r) + '  \u2192  y ' + fmtY(yOf(r, p));
 
 /* winner's hidden score is U^p given that i won, so E[r] = sum p/(1+p) … */
 const hidMean = ps => ps.reduce((a, p) => a + p / (1 + p), 0);
@@ -135,9 +140,13 @@ function renderCands() {
     const p = ps[i];
     const r = S.r ? S.r[i] : null;
     const readout = r === null
-      ? '<span class="readout">&nbsp;</span>'
-      : '<span class="readout' + (i === S.winner ? ' won' : '') + '">hidden <b>' + r.toFixed(4) +
-        '</b> &rarr; <b>' + dOf(r, p).toFixed(3) + '</b> left</span>';
+      ? '<span class="readout"><span class="rline"><i>hidden r</i><b>&mdash;</b></span>' +
+        '<span class="rline"><i>derived y</i><b>&mdash;</b></span></span>'
+      : '<span class="readout' + (i === S.winner ? ' won' : '') + '">' +
+          '<span class="rline"><i>hidden r</i><b>' + fmtR(r) + '</b></span>' +
+          '<span class="rline"><i>derived y</i><b>' + fmtY(yOf(r, p)) + '</b>' +
+            (i === S.winner ? '<em>highest &#9679;</em>' : '') + '</span>' +
+        '</span>';
     return '<div class="crow" style="--cc:' + col(i) + '" data-i="' + i + '">' +
       '<span class="swatch" style="background:' + col(i) + '"></span>' +
       '<input type="text" class="word" value="' + esc(c.word) + '" spellcheck="false" aria-label="candidate word">' +
@@ -153,7 +162,7 @@ function renderCands() {
 /* ────────────────────────── ruler rendering ─────────────────────── */
 
 const VB_W = 1000, TRACK_X = 150, TRACK_W = VB_W - TRACK_X - 34;
-const ROW = 84, TOP = 32, BOT = 18;
+const ROW = 84, TOP = 32, BOT = 58;
 const ANCHOR = TRACK_X + TRACK_W;                 // r = 1 sits here on every ruler
 
 /* frac() is the fraction of the track measured from its LEFT edge;
@@ -164,11 +173,27 @@ function geom() {
   const lmin = Math.min.apply(null, lens);
   const viewLen = Math.min(Math.max.apply(null, lens), lmin * MAX_RAT);
   return {
-    ps,
+    ps, viewLen,
     frac: (r, i) => 1 - dOf(r, ps[i]) / viewLen,
+    fracY: y => 1 - (-Math.log(y)) / viewLen,
     lenFrac: i => Math.min(1, lens[i] / viewLen),
     clipped: i => lens[i] > viewLen * 1.0001
   };
+}
+
+/* the mark label is wide; near the anchor it has to hang leftwards instead */
+const LBL_FLIP = VB_W - 58;
+function labelAnchor(x) { return x > LBL_FLIP ? ['end', -9] : ['middle', 0]; }
+
+/* Ticks for the shared derived axis. Above .01 it reuses the ruler engraving's
+   round values; below that only decades stay readable, and on a skewed set the
+   axis runs many decades deep because a light word's y is genuinely tiny. */
+function derivedTicks(viewLen) {
+  const out = TICKS.map(t => ({ y: t.r, L: t.L }));
+  for (let e = 3; e * Math.LN10 <= viewLen + 0.6; e++) {
+    out.push({ y: Math.pow(10, -e), L: '1e-' + e });
+  }
+  return out;
 }
 
 function clampX(x) {
@@ -177,6 +202,7 @@ function clampX(x) {
 
 function renderRulers() {
   const g = geom(), n = S.cands.length, H = TOP + n * ROW + BOT;
+  const AX_Y = H - BOT + 22;              // the shared derived-score axis
   const svg = $('#rulers');
   const pmaxAll = Math.max.apply(null, g.ps);
   svg.setAttribute('viewBox', '0 0 ' + VB_W + ' ' + H);
@@ -189,7 +215,7 @@ function renderRulers() {
             '</defs>';
 
   /* the anchor: r = 1 on every ruler, the line the marks race towards */
-  out += '<line x1="' + ANCHOR + '" x2="' + ANCHOR + '" y1="' + (TOP - 14) + '" y2="' + (H - BOT + 4) + '" ' +
+  out += '<line x1="' + ANCHOR + '" x2="' + ANCHOR + '" y1="' + (TOP - 14) + '" y2="' + (AX_Y + 6) + '" ' +
          'stroke="var(--rule-2)" stroke-width="1"/>' +
          '<text x="' + ANCHOR + '" y="' + (TOP - 19) + '" font-size="10" text-anchor="middle" ' +
          'fill="var(--ink-3)" font-family="ui-monospace,Menlo,monospace">r = 1</text>' +
@@ -197,7 +223,7 @@ function renderRulers() {
          'fill="var(--ink-3)" font-family="ui-monospace,Menlo,monospace">rightmost wins &#8594;</text>';
 
   /* winner guide line */
-  out += '<line id="winline" x1="0" x2="0" y1="' + (TOP - 14) + '" y2="' + (H - BOT + 4) + '" ' +
+  out += '<line id="winline" x1="0" x2="0" y1="' + (TOP - 14) + '" y2="' + (AX_Y + 6) + '" ' +
          'stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="3 4" opacity="0" ' +
          'style="transform:translateX(0px)"/>';
 
@@ -250,13 +276,44 @@ function renderRulers() {
              '<line x1="0" x2="0" y1="' + (y0 + 8) + '" y2="' + (y0 + 46) + '" stroke="' + c + '" stroke-width="2"/>' +
              '<circle cx="0" cy="' + (y0 + 8) + '" r="5.5" fill="' + c + '"/>' +
              '<circle class="halo" cx="0" cy="' + (y0 + 8) + '" r="9.5" fill="none" stroke="' + c + '" stroke-width="1.5" opacity="0"/>' +
+             '<text class="mval" x="' + (S.r ? labelAnchor(mx)[1] : 0) + '" y="' + (y0 - 3) + '" ' +
+               'font-size="9.5" text-anchor="' + (S.r ? labelAnchor(mx)[0] : 'middle') + '" ' +
+               'fill="' + c + '" font-family="ui-monospace,Menlo,monospace">' +
+               (S.r ? markLabel(S.r[i], p) : '') + '</text>' +
            '</g>';
     out += '</g>';
   }
 
+  /* ── the derived-score axis ───────────────────────────────────────────
+     One axis for every ruler, because y = e^-d is a function of the global
+     position alone. The per-ruler engravings above are hidden scores and each
+     has its own spacing; this single shared scale is the number that actually
+     gets compared, and "rightmost wins" is just "largest y wins" read off it. */
+  out += '<line x1="' + TRACK_X + '" x2="' + ANCHOR + '" y1="' + AX_Y + '" y2="' + AX_Y + '" ' +
+         'stroke="var(--ink-3)" stroke-width="1.25"/>';
+  out += '<text x="4" y="' + (AX_Y + 4) + '" font-size="10.5" fill="var(--ink-2)" ' +
+         'font-family="ui-monospace,Menlo,monospace">derived y &#8594;</text>';
+
+  let lastAT = 1e9, lastAL = 1e9;
+  const at = derivedTicks(g.viewLen);
+  for (let k = 0; k < at.length; k++) {
+    const px = TRACK_X + g.fracY(at[k].y) * TRACK_W;
+    if (px < TRACK_X - 0.5 || px > ANCHOR + 0.5) continue;
+    if (lastAT - px < 5 && !at[k].L) continue;
+    lastAT = px;
+    const maj = !!at[k].L;
+    out += '<line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + AX_Y + '" y2="' +
+           (AX_Y + (maj ? 6 : 3.5)) + '" stroke="var(--ink-3)" stroke-width="' + (maj ? 1.25 : 1) + '"/>';
+    if (maj && lastAL - px > 40) {
+      lastAL = px;
+      out += '<text x="' + px.toFixed(1) + '" y="' + (AX_Y + 18) + '" font-size="9.5" ' +
+             'text-anchor="middle" fill="var(--ink-3)" font-family="ui-monospace,Menlo,monospace">' +
+             at[k].L + '</text>';
+    }
+  }
+
   svg.innerHTML = out;
   paintWinner();
-  renderRatio(g);
 }
 
 /* move existing marks (animated) instead of rebuilding the SVG */
@@ -266,7 +323,14 @@ function moveMarks() {
     const i = +el.dataset.i;
     if (!S.r || i >= S.r.length) return;
     el.setAttribute('opacity', '1');
-    el.style.transform = 'translateX(' + clampX(TRACK_X + g.frac(S.r[i], i) * TRACK_W).toFixed(2) + 'px)';
+    const mx = clampX(TRACK_X + g.frac(S.r[i], i) * TRACK_W);
+    el.style.transform = 'translateX(' + mx.toFixed(2) + 'px)';
+    const tx = el.querySelector('.mval');
+    if (tx) {
+      const a = labelAnchor(mx);
+      tx.setAttribute('text-anchor', a[0]); tx.setAttribute('x', a[1]);
+      tx.textContent = markLabel(S.r[i], g.ps[i]);
+    }
   });
   paintWinner();
 }
@@ -277,19 +341,12 @@ function paintWinner() {
   if (!S.r || S.winner < 0) { if (line) line.setAttribute('opacity', '0'); return; }
   const g = geom();
   const x = clampX(TRACK_X + g.frac(S.r[S.winner], S.winner) * TRACK_W);
-  if (line) { line.setAttribute('opacity', '0.85'); line.style.transform = 'translateX(' + x.toFixed(2) + 'px)'; }
+  if (line) {
+    line.setAttribute('opacity', '0.9');
+    line.style.transform = 'translateX(' + x.toFixed(2) + 'px)';
+  }
   const mk = $('#rulers .mark[data-i="' + S.winner + '"] .halo');
   if (mk) mk.setAttribute('opacity', '0.9');
-}
-
-function renderRatio(g) {
-  const ps = g.ps, pmax = Math.max.apply(null, ps), pmin = Math.min.apply(null, ps);
-  const L = ps.map(p => pmax / p);   // ruler-length ratios, shortest = 1
-  const O = ps.map(p => p / pmin);   // win-odds ratios,     longest  = 1
-  $('#ratioline').innerHTML =
-    '<b>lengths</b> ' + L.map(nf).join(' : ') +
-    ' &nbsp; <b>odds</b> ' + O.map(nf).join(' : ') +
-    ' &nbsp; <span class="pin">length × odds = ' + nf(pmax / pmin) + ' for every ruler</span>';
 }
 
 /* ───────────────────────────── tally ────────────────────────────── */
@@ -382,7 +439,8 @@ function axisEnds(o) {
   ctx.textAlign = 'right'; ctx.fillText('1', W - 2, H - 6);
 }
 
-/* panel 2 — the winning score on the [0,1) scale. Flat means fair. */
+/* panel 2 — the winner's DERIVED score, back on the [0,1) scale. Flat means the
+   selection step leaked nothing: no weight, no candidate count. */
 function drawHistY() {
   const o = canvasCtx('#hist'); if (!o) return;
   plot(o, S.binsY, () => 1, 1);

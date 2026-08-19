@@ -39,10 +39,11 @@
       <em>(secret key, preceding words, this candidate word)</em>. Uniform. Produced by the identical
       recipe for every candidate. <strong>The model's weights never touch it.</strong>
     </dd>
-    <dt>Derived score</dt>
+    <dt>Derived score <code>y = r<sup>1/p</sup></code></dt>
     <dd>
       The number actually compared when we "take the highest". It is the <em>position</em> that the hidden
-      score maps to on this candidate's own ruler. <strong>This is the only place the weight enters.</strong>
+      score maps to on this candidate's own ruler, read back onto <code>[0,1)</code>.
+      <strong>This is the only place the weight enters.</strong>
     </dd>
   </dl>
 </section>
@@ -95,9 +96,13 @@
   </div>
 
   <p class="ruler-cap">Every ruler hangs from the anchor at <code>r = 1</code> and measures leftward.
-    Same engraving on each, only the <em>scale</em> differs. <strong>Rightmost mark wins.</strong></p>
+    Same engraving on each, only the <em>scale</em> differs. <strong>Rightmost mark wins.</strong>
+    Each mark prints both of its numbers: the hidden score <code>r</code> that produced it and the derived
+    score <code>y</code> it turned into. The engraving on each ruler is in <em>hidden</em> score &mdash; its
+    spacing differs per ruler, because that is where the weight lives. The single axis underneath is the
+    <em>derived</em> score, shared by everyone, because <code>y</code> depends on the global position and
+    nothing else. Reading it, &ldquo;rightmost wins&rdquo; is simply &ldquo;largest <code>y</code> wins&rdquo;.</p>
   <div class="rulerwrap"><svg id="rulers" xmlns="http://www.w3.org/2000/svg"></svg></div>
-  <p class="ratioline" id="ratioline"></p>
 
   <div class="rollbar">
     <div class="fields">
@@ -119,16 +124,23 @@
       <div id="tally" class="tally"></div>
     </div>
     <div class="panel">
-      <h3>Winning score <span class="mini">y = r<sup>1/p</sup> &mdash; should be flat</span></h3>
+      <h3>Winner's <em>derived</em> score <span class="mini">where the winning mark landed</span></h3>
       <canvas id="hist"></canvas>
-      <p class="cap">Take the winning mark and read it as <code>y = e<sup>&minus;d</sup> = r<sup>1/p</sup></code>,
-        where <code>d</code> is its distance from the anchor. Candidate <em>i</em>'s <code>y</code> has CDF
-        <code>y<sup>p<sub>i</sub></sup></code>, so the maximum has CDF <code>&prod; y<sup>p<sub>i</sub></sup>
-        = y<sup>&Sigma;p</sup> = y</code>. <strong>Dead flat, whatever the weights are.</strong> Drag the
-        sliders and re-run: it stays flat.</p>
+      <p class="cap"><strong>Flat is the whole proof.</strong> Take the winning mark and read its position
+        back onto <code>[0,1)</code> as <code>y = e<sup>&minus;d</sup> = r<sup>1/p</sup></code>, where
+        <code>d</code> is its distance from the anchor. If &ldquo;always take the highest&rdquo; were
+        secretly tilting anything, the winner would pile up near <code>1</code>. Instead candidate
+        <em>i</em>'s <code>y</code> has CDF <code>y<sup>p<sub>i</sub></sup></code>, so the maximum has CDF
+        <code>&prod; y<sup>p<sub>i</sub></sup> = y<sup>&Sigma;p</sup> = y</code> &mdash; exactly
+        <code>Uniform[0,1)</code>, with no <code>p</code> surviving anywhere. The winning position is
+        therefore indistinguishable from one fresh unweighted draw: it remembers neither how many
+        candidates competed nor how the weights were set, which is why stacking this choice token after
+        token never drifts away from the model's distribution. Drag the sliders and re-run &mdash; it stays
+        flat. Compare the next panel: the same winner's <em>hidden</em> score is <em>not</em> flat, and that
+        asymmetry is precisely where the watermark lives.</p>
     </div>
     <div class="panel">
-      <h3>Winner's hidden score <span class="mini">the watermark signal</span></h3>
+      <h3>Winner's <em>hidden</em> score <span class="mini">the watermark signal</span></h3>
       <div class="statrow" id="hidStat"></div>
       <canvas id="hist2"></canvas>
       <p class="cap">Given that <em>i</em> won, its hidden score is
@@ -202,7 +214,7 @@ min over i of Exp(p<sub>i</sub>)  is attained by i  with probability  p<sub>i</s
 </section>
 
 <section class="prose">
-  <h2>The winning score tells you nothing</h2>
+  <h2>The winning <em>derived</em> score tells you nothing</h2>
   <p>
     Look at the middle panel. Read each winning mark as <code>y = r<sup>1/p</sup></code>. Candidate
     <em>i</em>'s <code>y</code> has CDF <code>y<sup>p<sub>i</sub></sup></code>, and the CDF of a maximum
@@ -210,7 +222,7 @@ min over i of Exp(p<sub>i</sub>)  is attained by i  with probability  p<sub>i</s
   </p>
   <pre class="math">&prod;<sub>i</sub> y<sup>p<sub>i</sub></sup>  =  y<sup>&Sigma;p<sub>i</sub></sup>  =  y<sup>1</sup>  =  y</pre>
   <p>
-    The winning score is <strong>Uniform[0,1)</strong>, exactly, with no <code>p<sub>i</sub></code> left
+    The winning derived score is <strong>Uniform[0,1)</strong>, exactly, with no <code>p<sub>i</sub></code> left
     anywhere in it. That flat histogram is the real answer to "surely always taking the max distorts
     something". The max is a clean, weight-free uniform every time.
   </p>
