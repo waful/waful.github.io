@@ -1,0 +1,1548 @@
+<!doctype html>  
+<html lang="en">  
+<head>  
+<meta charset="utf-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1">  
+<title>Loaded Dice, Fair Odds</title>  
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">  
+<style>  
+:root{  
+  --paper:#f7f5ef;  
+  --surface:#fffdf8;  
+  --ink:#1f1e19;  
+  --ink2:#5a574f;  
+  --muted:#8b877c;  
+  --line:#e3dfd4;  
+  --accent:#1c5cab;  
+  --luck:#2a78d6;  
+  --luck-soft:#cde2fb;  
+  --basebar:#a39e8f;  
+  --w1:#eb6834;  
+  --w2:#1baf7a;  
+  --w3:#eda100;  
+  --w4:#e87ba4;  
+  --w5:#008300;  
+  --w6:#4a3aa7;  
+  --good:#006300;  
+  --bad:#d03b3b;  
+  --shadow:rgba(31,30,25,.06);  
+}  
+@media (prefers-color-scheme: dark){  
+  :root:where(:not([data-theme="light"])){  
+    --paper:#141412;  
+    --surface:#1d1c1a;  
+    --ink:#f4f2ea;  
+    --ink2:#c3c0b4;  
+    --muted:#8b877c;  
+    --line:#33322d;  
+    --accent:#6da7ec;  
+    --luck:#3987e5;  
+    --luck-soft:#184f95;  
+    --basebar:#5b5850;  
+    --w1:#d95926;  
+    --w2:#199e70;  
+    --w3:#c98500;  
+    --w4:#d55181;  
+    --w5:#008300;  
+    --w6:#9085e9;  
+    --good:#0ca30c;  
+    --bad:#e66767;  
+    --shadow:rgba(0,0,0,.3);  
+  }  
+}  
+:root[data-theme="dark"]{  
+  --paper:#141412;  
+  --surface:#1d1c1a;  
+  --ink:#f4f2ea;  
+  --ink2:#c3c0b4;  
+  --muted:#8b877c;  
+  --line:#33322d;  
+  --accent:#6da7ec;  
+  --luck:#3987e5;  
+  --luck-soft:#184f95;  
+  --basebar:#5b5850;  
+  --w1:#d95926;  
+  --w2:#199e70;  
+  --w3:#c98500;  
+  --w4:#d55181;  
+  --w5:#008300;  
+  --w6:#9085e9;  
+  --good:#0ca30c;  
+  --bad:#e66767;  
+  --shadow:rgba(0,0,0,.3);  
+}  
+*{box-sizing:border-box;margin:0}  
+body{  
+  background:var(--paper);  
+  color:var(--ink);  
+  font-family:"Source Serif 4",Georgia,serif;  
+  font-size:17px;  
+  line-height:1.65;  
+}  
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 96px}  
+.prose{max-width:none}  
+h1,h2{font-family:"Young Serif","Source Serif 4",Georgia,serif;font-weight:400;line-height:1.12;text-wrap:balance}  
+h1{font-size:clamp(2.4rem,6.5vw,4.2rem);margin:14px 0 18px}  
+h2{font-size:clamp(1.5rem,3.4vw,2.1rem);margin:10px 0 16px}  
+p{margin:0 0 16px}  
+strong{font-weight:600}  
+em{font-style:italic}  
+a{color:var(--accent)}  
+hr.sep{border:0;border-top:1px solid var(--line);margin:72px 0 0}  
+.hero{padding:84px 0 8px}  
+.eyebrow{  
+  font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:500;  
+  letter-spacing:.14em;text-transform:uppercase;color:var(--accent);  
+}  
+.sub{font-size:1.25rem;line-height:1.5;color:var(--ink2);text-wrap:balance}  
+section{padding-top:64px}  
+.mono{font-family:"IBM Plex Mono",monospace}  
+.note{font-size:.92rem;color:var(--ink2)}  
+.smallnote{font-size:.85rem;color:var(--muted);margin-top:10px}  
+  
+/* ---------- viz panel chrome ---------- */  
+.panel{  
+  background:var(--surface);  
+  border:1px solid var(--line);  
+  border-radius:6px;  
+  padding:24px;  
+  margin:26px 0 10px;  
+  box-shadow:0 1px 3px var(--shadow);  
+}  
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px}  
+.key{display:flex;align-items:center;gap:7px;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink2)}  
+.sw{width:12px;height:12px;border-radius:3px;flex:0 0 auto}  
+.sw.base{background:var(--basebar)}  
+.sw.luck{background:var(--luck)}  
+.sw.target{background:var(--basebar)}  
+.sw.actual{background:var(--luck)}  
+button{  
+  font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;  
+  color:var(--surface);background:var(--accent);  
+  border:0;border-radius:5px;padding:10px 18px;cursor:pointer;  
+}  
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}  
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}  
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}  
+  
+/* ---------- contest ---------- */  
+.stage{  
+  position:relative;  
+  display:flex;justify-content:space-around;align-items:flex-end;  
+  height:340px;border-bottom:1px solid var(--line);padding:0 6px;  
+}  
+.winline{  
+  position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--accent);  
+  opacity:.65;pointer-events:none;  
+  transition:bottom .55s cubic-bezier(.2,.7,.3,1);  
+}  
+.slot{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;width:120px;transition:opacity .4s}  
+.slot.dim{opacity:.45}  
+.crown{  
+  font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;letter-spacing:.08em;  
+  color:var(--accent);text-transform:uppercase;height:20px;margin-bottom:4px;  
+  opacity:0;transition:opacity .3s;  
+}  
+.crown.on{opacity:1}  
+.col{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;width:24px}  
+.seg{width:24px;transition:height .55s cubic-bezier(.2,.7,.3,1)}  
+.seg.luck{background:var(--luck);border-radius:4px 4px 0 0;height:0}  
+.seg.base{background:var(--basebar)}  
+.under{display:flex;justify-content:space-around;padding:10px 6px 0}  
+.ucell{width:120px;text-align:center}  
+.wname{font-weight:600;font-size:1rem}  
+.wodds{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);margin-top:1px}  
+.wroll{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink2);margin-top:6px;min-height:18px}  
+.ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 22px;margin-top:22px;border-top:1px solid var(--line);padding-top:18px}  
+.ctl{display:flex;align-items:center;gap:10px;font-family:"IBM Plex Mono",monospace;font-size:12.5px}  
+.ctl .cw{width:52px;color:var(--ink2)}  
+.ctl input[type=range]{flex:1;accent-color:var(--accent);min-width:60px}  
+.ctl .pct{width:38px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}  
+.result{font-size:.95rem;margin-top:16px;min-height:24px;color:var(--ink2)}  
+.result b{color:var(--ink)}  
+  
+/* ---------- machine zones ---------- */  
+.zonehead{  
+  font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;  
+  letter-spacing:.1em;text-transform:uppercase;color:var(--accent);  
+  margin:0 0 16px;  
+}  
+.zone + .zone{border-top:1px solid var(--line);margin-top:28px;padding-top:24px}  
+.zsep{border-top:1px solid var(--line);margin-top:28px;padding-top:24px}  
+.stickybar{  
+  position:sticky;top:0;z-index:6;background:var(--surface);  
+  margin:-24px -24px 6px;padding:16px 24px 10px;  
+  border-radius:6px 6px 0 0;  
+  border-bottom:1px solid var(--line);  
+}  
+.stickybar .btnrow{margin-top:0}  
+.stickybar .result{margin-top:8px;min-height:22px}  
+.wdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}  
+.bg0{background:var(--w1)}.bg1{background:var(--w2)}.bg2{background:var(--w3)}.bg3{background:var(--w4)}.bg4{background:var(--w5)}.bg5{background:var(--w6)}  
+  
+/* ---------- convergence chart ---------- */  
+.conv{width:100%;height:auto;display:block}  
+.conv .grid{stroke:var(--line);stroke-width:1}  
+.conv .tgt{stroke-width:1.5;stroke-dasharray:4 4;opacity:.5;fill:none}  
+.conv .ln{stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}  
+.conv .enddot{stroke:var(--surface);stroke-width:2}  
+.conv text{font-family:"IBM Plex Mono",monospace;font-size:10.5px;fill:var(--muted)}  
+.conv text.endlab{font-size:11px;fill:var(--ink2)}  
+.conv text.endlab tspan{font-weight:600;fill:var(--ink)}  
+.cl0{stroke:var(--w1)}.cl1{stroke:var(--w2)}.cl2{stroke:var(--w3)}.cl3{stroke:var(--w4)}.cl4{stroke:var(--w5)}.cl5{stroke:var(--w6)}  
+.fl0{fill:var(--w1)}.fl1{fill:var(--w2)}.fl2{fill:var(--w3)}.fl3{fill:var(--w4)}.fl4{fill:var(--w5)}.fl5{fill:var(--w6)}  
+.convfoot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:8px}  
+.convfoot .hint{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted)}  
+  
+/* ---------- paired bars ---------- */  
+.pairs{display:flex;flex-direction:column;gap:14px;margin-top:6px}  
+.prow{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center}  
+.pl{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink2);text-align:right}  
+.pbars{display:flex;flex-direction:column;gap:3px}  
+.ptrack{display:flex;align-items:center;gap:8px;height:12px}  
+.pbar{height:10px;border-radius:0 4px 4px 0;transition:width .4s}  
+.pbar.target{background:var(--basebar)}  
+.pbar.actual{background:var(--luck)}  
+.pv{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}  
+.simcount{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}  
+  
+/* ---------- histograms ---------- */  
+.hists{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:26px;margin-top:8px}  
+@media (max-width:640px){.hists{grid-template-columns:1fr}}  
+.sbin{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%}  
+.sseg{width:100%;min-height:0;transition:height .25s}  
+.sseg.lose{background:var(--basebar);border-radius:3px 3px 0 0}  
+.sseg.win{background:var(--luck)}  
+.skey{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:5px}  
+.skey.win{background:var(--luck)}  
+.skey.lose{background:var(--basebar)}  
+.bins.total .sseg.win{border-radius:3px 3px 0 0}  
+.tglrow{margin-top:12px;gap:6px}  
+.tgl{padding:5px 12px;font-size:11.5px}  
+.tgl.sel{background:var(--accent);color:var(--surface)}  
+.hist h3{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:12px}  
+.bins{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:1px solid var(--line)}  
+.bin{flex:1;background:var(--luck);border-radius:3px 3px 0 0;min-height:0;transition:height .25s}  
+.hx{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--muted);margin-top:5px}  
+.hstat{margin-top:12px;font-size:.92rem;color:var(--ink2)}  
+.hstat b{font-family:"IBM Plex Mono",monospace;font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}  
+  
+/* ---------- mean markers ---------- */  
+.bins{position:relative}  
+.binsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}  
+.binsvg .expline{stroke:var(--ink);opacity:.8}  
+.binsvg .actline{stroke:var(--bad)}  
+.binsvg .solid{stroke-width:2}  
+.binsvg .dotted{stroke-width:2;stroke-dasharray:2 4;fill:none;stroke-linecap:round}  
+  
+/* ---------- dice recipe & generator ---------- */  
+.recipeStrip{  
+  font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink2);  
+  border:1px dashed var(--line);border-radius:5px;padding:8px 12px;margin-bottom:14px;  
+}  
+.recipeStrip b{color:var(--accent);font-weight:600}  
+.keylike{cursor:pointer;text-decoration:underline dotted}  
+.gsent{font-size:1.12rem;line-height:2.1;margin:4px 0 6px}  
+.gfixed{color:var(--muted)}  
+.gw{cursor:pointer;padding:2px 6px;border-radius:4px;border:1px solid transparent}  
+.gw:hover{border-color:var(--accent)}  
+.gw.sel{background:var(--luck-soft)}  
+.gw.rep{border:1px dashed var(--bad)}  
+.gbadge{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;color:var(--good)}  
+.gdetail{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;overflow-x:auto}  
+.grow{display:grid;grid-template-columns:88px 64px 84px 1fr;gap:10px;padding:3px 0;white-space:nowrap}  
+.grow.head{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}  
+.grow.win{font-weight:600}  
+.gctx{margin-bottom:10px;color:var(--ink2)}  
+.gctx b{color:var(--accent)}  
+.grep{color:var(--bad)}  
+.bcols{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:6px}  
+@media (max-width:640px){.bcols{grid-template-columns:1fr}}  
+.bhead{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:10px}  
+.gw.loop{border-bottom:2px solid var(--bad)}  
+.gw.repu{border-bottom:2px dotted var(--muted)}  
+.gbadge.badb{color:var(--bad)}  
+button:disabled{opacity:.45;cursor:default}  
+input:disabled{opacity:.45}  
+  
+/* ---------- word add/remove ---------- */  
+.ctl .cw.wide{width:auto}  
+.ctl .xw{background:transparent;border:0;color:var(--muted);font-size:16px;line-height:1;padding:0 2px;cursor:pointer}  
+.ctl .xw:hover{color:var(--bad)}  
+  
+/* ---------- the duel ---------- */  
+.duelrow{display:grid;grid-template-columns:130px 1fr;gap:22px;align-items:end}  
+@media (max-width:600px){.duelrow{grid-template-columns:1fr}}  
+.duelbars{display:flex;gap:38px;justify-content:center;align-items:flex-end;height:220px;border-bottom:1px solid var(--line)}  
+.dslot{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}  
+.dghost{  
+  width:24px;height:76px;border:2px dashed var(--luck);border-bottom:0;border-radius:4px 4px 0 0;  
+  opacity:.6;margin-bottom:2px;  
+  font-family:"IBM Plex Mono",monospace;font-size:9px;color:var(--luck);  
+  display:flex;align-items:center;justify-content:center;  
+}  
+.dbase{width:24px;background:var(--basebar);transition:height .2s}  
+.dlabs{display:flex;justify-content:center;gap:48px;font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;margin-top:8px}  
+.conv .vg{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4;opacity:.55}  
+.conv .diag{stroke:var(--ink2);stroke-width:1.5;opacity:.55}  
+.ddot{fill:var(--luck);opacity:.5}  
+.ddot.big{fill:var(--accent);opacity:1;stroke:var(--surface);stroke-width:1.5}  
+  
+/* ---------- ladder ---------- */  
+.ladder{margin:10px 0 4px}  
+.lrow{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center;margin:14px 0 22px}  
+@media (max-width:620px){.lrow{grid-template-columns:1fr;gap:4px}}  
+.lname{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;color:var(--ink);line-height:1.5}  
+.lname span{font-weight:400;color:var(--muted);font-size:11px}  
+.ltrack{position:relative;height:64px;margin:0 30px}  
+.lline{position:absolute;left:0;right:0;top:31px;height:2px;background:var(--line)}  
+.ltick{position:absolute;top:0;width:0;text-align:center}  
+.ltick .dot{position:absolute;left:-5px;top:26px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--surface)}  
+.ltick .lab{position:absolute;left:-30px;width:60px;top:0;font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;color:var(--ink);text-align:center}  
+.lstep{position:absolute;top:44px;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--muted);text-align:center}  
+.lcap{text-align:center;font-size:.9rem;color:var(--ink2);margin-top:14px}  
+  
+/* ---------- recipes ---------- */  
+.recipes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:22px}  
+.recipe{  
+  border:1px solid var(--line);border-radius:6px;padding:14px 16px;cursor:pointer;  
+  background:var(--paper);  
+}  
+.recipe input{accent-color:var(--accent);margin-right:8px}  
+.recipe.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}  
+.recipe .rt{font-weight:600;font-size:.95rem}  
+.recipe .rd{font-size:.85rem;color:var(--ink2);margin-top:4px}  
+.verdict{  
+  display:inline-flex;align-items:center;gap:8px;margin-top:18px;  
+  font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;  
+}  
+.verdict.ok{color:var(--good)}  
+.verdict.off{color:var(--bad)}  
+  
+/* ---------- fine print ---------- */  
+ul.fine{padding-left:22px}  
+ul.fine li{margin-bottom:10px}  
+  
+/* ---------- math ---------- */  
+.mathintro{max-width:none}  
+.thm{  
+  background:var(--surface);border:1px solid var(--line);border-radius:6px;  
+  padding:22px 26px;margin:22px 0;  
+}  
+.thm h3{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}  
+.thm p{max-width:none}  
+.m{font-style:italic;white-space:nowrap}  
+.m sup,.m sub{font-style:normal;font-size:.72em}  
+.disp{  
+  margin:14px 0;padding:10px 6px;text-align:center;font-size:1.05rem;  
+  overflow-x:auto;  
+}  
+.frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;font-size:.9em;line-height:1.25}  
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}  
+.frac>span:last-child{padding:0 .25em}  
+.qed{float:right;color:var(--muted)}  
+.rem{font-size:.95rem;color:var(--ink2)}  
+  
+/* ---------- tooltip ---------- */  
+#tip{  
+  position:fixed;pointer-events:none;z-index:10;display:none;  
+  background:var(--ink);color:var(--paper);  
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;line-height:1.5;  
+  padding:7px 10px;border-radius:5px;max-width:240px;white-space:nowrap;  
+}  
+footer{margin-top:90px;padding-top:22px;border-top:1px solid var(--line);font-size:.88rem;color:var(--muted)}  
+@media (prefers-reduced-motion: reduce){  
+  *{transition:none!important}  
+}  
+</style>  
+</head>  
+<body>  
+<div class="wrap">  
+  
+<header class="hero prose">  
+  <div class="eyebrow">An interactive explainer · text watermarking</div>  
+  <h1>Loaded Dice,<br>Fair Odds</h1>  
+  <p class="sub">How a language model can secretly sign its own words — without changing a single probability of what it says.</p>  
+</header>  
+  
+<section class="prose">  
+  <p>When a language model writes, it doesn't know the next word. It knows the <strong>odds</strong> of the next word. Finishing the sentence <em>"my favorite food is&nbsp;…"</em>, it might give pizza a 55% chance, sushi 25%, tacos 14%, durian 6%. Then it rolls dice weighted by those odds and commits to whatever comes up.</p>  
+  <p>A <strong>text watermark</strong> is a way to later prove those words came from the model. The scheme described here — proposed by Scott Aaronson for OpenAI in 2022 — does it by swapping the dice. Instead of true randomness, the model uses <em>secret dice</em>: numbers computed from a hidden key and the words written so far. Anyone holding the key can re-create every roll. Anyone without it sees ordinary text.</p>  
+  <p>Here's the part that sounds impossible. The pick becomes completely <strong>deterministic</strong> — a fixed rule, no coin flip anywhere — and yet the words still come out with <em>exactly</em> the odds the model intended. Not approximately. Exactly. This page lets you run that machine yourself and watch both halves of the claim come true at once.</p>  
+</section>  
+  
+<hr class="sep">  
+  
+<section id="contest">  
+  <div class="prose">  
+    <div class="eyebrow">Part 1 · The machine</div>  
+    <h2>Head start plus luck, tallest wins</h2>  
+    <p>The dice roll is replaced by a contest. Every candidate word gets a bar built from two pieces:</p>  
+    <p><strong>A head start.</strong> A fixed amount, set only by the word's odds. Likelier words start taller. This is the <em>only</em> place the odds ever enter the contest — the odds touch nothing else.</p>  
+    <p><strong>A luck roll.</strong> Every word draws from the <em>same</em> luck machine — identical procedure, identical spread, no favoritism at the draw. Each roll is simply a number from 0 to 100, and every value is equally likely — a fair hundred-sided die. In the real watermark this roll is a hash of a secret key and the words so far — and this machine does the same: <strong>every roll below is a hash of a key, the round number, and the word.</strong> There is no randomness anywhere in it. (Part&nbsp;4 shows the recipe in full.)</p>  
+    <p>Stack luck on top of the head start. <strong>The tallest total bar wins. Every time. No tiebreaker, no coin flip.</strong></p>  
+    <p>The machine below runs that contest and records every result, and this matters: <strong>every round is used three times.</strong> Zone&nbsp;① shows the round itself. Zone&nbsp;② adds it to a running tally of who wins. Zone&nbsp;③ files away its luck rolls. One stream of rolls, three views of the same stream — nothing on this page runs on separate dice.</p>  
+    <p>It starts with the cleanest possible case: <strong>two words at even odds.</strong> Their head starts are identical and cancel out, so the deterministic rule "pick the taller" is running on luck alone — and the tally will show it behaving as a perfectly fair coin, without a single coin flip in the code. Once you've seen that, add words and skew the sliders.</p>  
+  </div>  
+  
+  <div class="panel" id="machine">  
+    <div class="stickybar">  
+      <div class="btnrow">  
+        <button id="playBtn">Roll one round</button>  
+        <button id="run100" class="ghost">Play 100 rounds</button>  
+        <button id="run1k" class="ghost">Play 1,000 rounds</button>  
+        <button id="run10k" class="ghost">Play 10,000 rounds</button>  
+        <button id="simReset" class="ghost">Reset</button>  
+      </div>  
+      <div class="result" id="result"></div>  
+    </div>  
+  
+    <div class="zone">  
+      <div class="zonehead">① One round — tallest bar wins</div>  
+      <div class="legend">  
+        <span class="key"><span class="sw base"></span>head start (from the odds)</span>  
+        <span class="key"><span class="sw luck"></span>luck roll (same machine for all)</span>  
+      </div>  
+      <div class="recipeStrip">dice = hash( key <b class="keylike" id="keyChip" title="click for a fresh key">…</b> · round <b id="roundChip">–</b> · word )</div>  
+      <div class="stage" id="stage"></div>  
+      <div class="under" id="under"></div>  
+    </div>  
+  
+    <div class="zonecont">  
+      <div class="ctls" id="ctls"></div>  
+      <div class="btnrow">  
+        <span class="simcount">presets:</span>  
+        <button class="ghost preset" data-p="0">fair coin</button>  
+        <button class="ghost preset" data-p="1">skewed field</button>  
+        <button class="ghost preset" data-p="2">one word dominates</button>  
+        <button class="ghost preset" data-p="3">six-way tie</button>  
+        <button id="addWord" class="ghost">＋ add a word</button>  
+      </div>  
+      <p class="smallnote">The bulk buttons fast-forward this same machine — zone ① always shows the last round played. The control bar stays pinned as you scroll, so you can watch zones ② and ③ fill in live during a run. Dragging a slider, adding a word, or removing one changes the odds and resets all tallies. And because every roll is a hash, the machine repeats itself exactly: press Reset and replay — same key, same rounds, same winners. Click the key to generate a new one.</p>  
+    </div>  
+  
+    <div class="zone zsep">  
+      <div class="zonehead">② The tally — share of wins so far</div>  
+      <svg class="conv" id="conv" viewBox="0 0 620 240" role="img" aria-label="Each word's cumulative share of wins converging to its posted odds"></svg>  
+      <div class="convfoot">  
+        <span class="simcount" id="simCount">0 rounds played</span>  
+        <span class="hint">solid: share of wins so far · dashed: posted odds</span>  
+      </div>  
+    </div>  
+  
+    <div class="zone">  
+      <div class="zonehead">③ The fingerprint — the same rolls, sorted into two piles</div>  
+      <div class="hists">  
+        <div class="hist">  
+          <h3>Every roll, all candidates</h3>  
+          <div class="bins total" id="splitBins"></div>  
+          <div class="hx"><span>0</span><span>roll value</span><span>100</span></div>  
+          <div class="hstat">average <b id="allMean">–</b> · fair dice predict 50.0</div>  
+          <div class="hstat" id="splitLegend" style="display:none"><span class="skey win"></span>winning rolls · <span class="skey lose"></span>losing rolls</div>  
+          <div class="btnrow tglrow">  
+            <button class="ghost tgl sel" data-m="total">total</button>  
+            <button class="ghost tgl" data-m="split">split by outcome</button>  
+          </div>  
+        </div>  
+        <div class="hist">  
+          <h3>Winning rolls only</h3>  
+          <div class="bins" id="winBins"></div>  
+          <div class="hx"><span>0</span><span>roll value</span><span>100</span></div>  
+          <div class="hstat">average <b id="winMean">–</b> · <span id="winExp">watermark predicts –</span> · unrelated text: 50.0</div>  
+        </div>  
+      </div>  
+      <p class="smallnote">Solid vertical lines: the fair-roll average and, in red, the measured average. Dotted curves: the distribution fair rolls would produce and, in red, the distribution the watermark theory predicts — a fixed curve computed from the current odds alone, one point per roll value, that never moves as rounds accumulate. The left chart has no red curve: for raw rolls the watermark predicts exactly the fair distribution, so the white dotted line already is the prediction — and the red measured average settles onto the fair one. On the right chart the red curve rises away from the fair line, and the bars fill it as rounds accumulate. Toggle the left chart to split its flat total into winning and losing rolls.</p>  
+    </div>  
+  </div>  
+  
+  <div class="prose">  
+    <p class="note">Play a few single rounds at 50/50 first — the equal head starts cancel, so the outcome is decided purely by the luck rolls. Then add words and skew the odds. A favorite usually wins, but not always — and watch <em>how</em> an underdog wins: never on an ordinary day. A 6%-odds word only takes a round when its roll is nearly perfect, because it has so much head start to make up. Hold that thought — it becomes the entire watermark in Part&nbsp;3.</p>  
+  </div>  
+</section>  
+  
+<hr class="sep">  
+  
+<section id="fair">  
+  <div class="prose">  
+    <div class="eyebrow">Part 2 · Rigged, yet fair</div>  
+    <h2>The fixed rule reproduces the odds exactly</h2>  
+    <p>A deterministic "tallest wins" sounds like it should warp the odds — surely it over-rewards the high-probability words, or eliminates the low-probability ones entirely. So don't trust the claim: play a few thousand rounds in the machine above and watch <strong>zone&nbsp;②</strong>.</p>  
+    <p>Each solid line is one word's share of wins so far; the dashed line in its color is that word's posted odds. Early on the lines thrash — winning three of your first five rounds is a 60% share. Then the thrash dies away and every line locks onto its dashed target and stays there. These are not summary statistics of some separate experiment: they are the very rounds that played out in zone&nbsp;①, tallied as they happened.</p>  
+    <p class="note">And it's not a coincidence of these particular odds — drag the sliders and run it again. The match is a theorem, not a tendency; the <a href="#math">proof</a> is three lines long.</p>  
+  </div>  
+</section>  
+  
+<hr class="sep">  
+  
+<section id="detect">  
+  <div class="prose">  
+    <div class="eyebrow">Part 3 · The hidden signature</div>  
+    <h2>Winners are suspiciously lucky</h2>  
+    <p>Now the payoff. To win the contest, a word almost always needed a <em>good luck roll</em> — underdogs needed spectacular ones, and even the favorite tends to win on above-average luck. So while the <strong>words</strong> come out at exactly the posted odds — you just watched zone&nbsp;② prove it — the <strong>winning rolls</strong> are permanently biased high.</p>  
+    <p><strong>Zone&nbsp;③</strong> replays the same stream of rolls a third time, sorted into two piles. On the left, every luck roll by every candidate: flat, as fair dice should be. On the right, only the rolls that belonged to winners: piled hard against 100. Same dice, same rounds — the only thing added is the question <em>"did you win?"</em> The left chart's toggle proves the point in place: split its flat total by outcome and the same bars decompose into a right-piled blue part — the winning rolls, matching the right chart — and a left-piled gray part, the losing rolls. The total stays flat either way. The dice themselves were fair; only the sorting by outcome is biased.</p>  
+    <p>That pile-up on the right <strong>is the watermark.</strong> Hold both zones in view at once and you have the whole paradox on one screen: the words land at exactly their honest odds, while the hidden numbers behind the winners lean unmistakably lucky.</p>  
+    <p>Zone&nbsp;③ also prints the test itself. Under the winners' histogram sit three numbers: the <strong>measured</strong> average of the winning rolls, the average the watermark theory <strong>predicts</strong> for the current odds (drag the sliders and watch the prediction move — then run rounds and watch the measurement converge to it), and the <strong>50.0</strong> that anyone else's text would score. Detection is nothing more than that comparison, accumulated over enough words; the <a href="#math">math section</a> derives the predicted number exactly.</p>  
+    <p>Remember: in the real scheme the luck rolls aren't random at all — they're computed from a secret key and the preceding words. A verifier holding the key takes a suspect passage, re-computes the luck roll that each written word <em>would have received</em>, and checks: are these winners consistently lucky? A human writing the same words picks them for meaning, not for their secret luck scores, so their rolls average out flat — around 50. Model-written text averages high, word after word after word. Over a paragraph the two are unmistakable.</p>  
+    <p>And without the key? The rolls can't be re-computed, the word frequencies match the model's honest odds exactly, and there is nothing to measure. The signature is only visible to someone who can re-roll the dice.</p>  
+    <p class="note">One more thing the histogram quietly shows: when a word has odds near 100%, it wins on <em>any</em> roll — its winning rolls stay flat and contribute no signature. The watermark lives entirely in the moments where the model had a real choice to make. That's also precisely why it can't hurt quality: where the model is certain, the watermark defers completely. The presets in zone&nbsp;① make this one press: <em>one word dominates</em> drags the winners' average down near 50 — barely distinguishable from unwatermarked text — while <em>six-way tie</em> pushes it far above. The watermark is exactly as strong as the choice was real.</p>  
+  </div>  
+</section>  
+  
+<hr class="sep">  
+  
+<section id="fresh">  
+  <div class="prose">  
+    <div class="eyebrow">Part 4 · Fresh dice</div>  
+    <h2>Where fresh dice come from</h2>  
+    <p>Something should be nagging you. Zone&nbsp;① produced new luck every round — but the real machine contains no randomness at all. If the rule is deterministic and the dice are deterministic, why isn't the model stuck writing the same word forever? Where does freshness come from?</p>  
+    <p>From the recipe. Each roll is the output of a <strong>hash</strong> — a mixer that turns any input into a number that looks random, and always the <em>same</em> number for the same input: <span class="mono">hash( secret key · the last few words · the candidate )</span>. The key never changes. The candidate list barely changes. What changes relentlessly is the middle ingredient: as the sentence grows, the last few words are different at every position, so every position gets a fresh, unrelated set of rolls — for a reason you can watch happen, not because anyone flipped a coin.</p>  
+    <p>That single fact has two consequences, and each gets its own demonstration below: as long as the window keeps changing, one frozen key behaves exactly like fair dice — and the moment a window repeats, the dice repeat with it.</p>  
+  </div>  
+  
+  <div class="panel">  
+    <div class="zonehead">Demonstration 1 — one key, a stream of fresh windows</div>  
+    <div class="recipeStrip">dice = hash( key <b class="keylike" id="akey" title="click for a fresh key">…</b> · <b>window</b> · candidate ) — the key is frozen; only the window changes</div>  
+    <div class="gdetail" id="aWin"></div>  
+    <div class="legend" style="margin-top:18px">  
+      <span class="key"><span class="sw target"></span>posted odds</span>  
+      <span class="key"><span class="sw actual"></span>share chosen so far</span>  
+    </div>  
+    <div class="pairs" id="aTally"></div>  
+    <div class="btnrow">  
+      <button id="aNext">Feed one window</button>  
+      <button id="a100" class="ghost">Feed 100</button>  
+      <button id="a1000" class="ghost">Feed 1,000</button>  
+      <button id="aAll" class="ghost">Feed all 6,400</button>  
+      <span class="simcount" id="aCount">0 distinct windows fed</span>  
+    </div>  
+    <p class="smallnote">Every window is a different two-word context — 6,400 available, none ever repeated. Same frozen key, same candidates, same posted odds in every row; the only thing that changes is the window, and that alone is enough randomness: the shares settle onto the posted odds.</p>  
+  </div>  
+  
+  <div class="prose">  
+    <p>Now the other edge of the same fact. Below, one toy model writes 40 words twice: on the left with the watermark's hash dice, on the right with genuinely random dice. Watch what happens on the left the moment a two-word window shows up a second time.</p>  
+  </div>  
+  
+  <div class="panel">  
+    <div class="zonehead">Demonstration 2 — the repeated window</div>  
+    <div class="recipeStrip">left: dice = hash( key <b class="keylike" id="bkey" title="click for a fresh key">…</b> · window · candidate ) · right: dice = real randomness</div>  
+    <div class="bcols">  
+      <div>  
+        <div class="bhead">watermarked — hash dice</div>  
+        <div class="gsent" id="bLeft"></div>  
+        <div class="gbadge badb" id="bBadgeL"></div>  
+      </div>  
+      <div>  
+        <div class="bhead">unwatermarked — real dice</div>  
+        <div class="gsent" id="bRight"></div>  
+        <div class="gbadge" id="bBadgeR"></div>  
+      </div>  
+    </div>  
+    <div class="btnrow">  
+      <button id="bAgain">Write again, same key</button>  
+      <button id="bNew" class="ghost">New key</button>  
+      <span class="gbadge" id="bSame"></span>  
+    </div>  
+    <div class="gdetail" id="bDetail"></div>  
+    <p class="smallnote">Click any word on the left to inspect its contest. A dashed red outline marks a window that already occurred: the hash hands it the identical rolls, the identical word follows, and from there the text can only retrace itself — the red-underlined loop. The right side meets repeated windows too (dotted underline), but its dice are fresh every time, so it walks straight through them. "Write again, same key" reproduces the left side letter for letter; the right side never repeats.</p>  
+  </div>  
+  
+  <div class="prose">  
+    <p class="note">This is the trade the watermark makes for verifiability. An unwatermarked sampler can visit the same context twice and still choose differently; the watermark cannot — same key, same window, same rolls, same word, every time — so it can fall into loops that ordinary sampling escapes. Real deployments soften this by widening the window (five words repeating in a row is far rarer than two): the fine-print caveat, visible here as a mechanism.</p>  
+  </div>  
+</section>  
+  
+<hr class="sep">  
+  
+<section id="whylog">  
+  <div class="prose">  
+    <div class="eyebrow">Part 5 · Why logarithms</div>  
+    <h2>How the win ratio depends on the gap</h2>  
+    <p>One design question remains: how tall should the head starts be? The obvious answer — make each head start the probability itself — turns out to be wrong. But instead of asserting the right answer, the machine can be stripped down until it <em>shows</em> you.</p>  
+    <p>Strip it to two words, A and B, with no odds assigned at all — just one adjustable <strong>gap</strong> between their head starts. In a tallest-wins contest, the gap is the only thing that ever matters between two words: both luck rolls come from the same machine, so only the difference in starting height can favor anyone. That reduces the design question to a measurement: <strong>how does the win ratio depend on the gap?</strong> Drag the slider — every notch runs 2,000 fresh duels and plots the measured ratio.</p>  
+  </div>  
+  
+  <div class="panel">  
+    <div class="zonehead">The duel — win ratio as a function of gap</div>  
+    <div class="duelrow">  
+      <div class="duelcol">  
+        <div class="duelbars">  
+          <div class="dslot"><div class="dghost">luck?</div><div class="dbase" id="dbaseA"></div></div>  
+          <div class="dslot"><div class="dghost">luck?</div><div class="dbase" id="dbaseB"></div></div>  
+        </div>  
+        <div class="dlabs"><span>A</span><span>B</span></div>  
+      </div>  
+      <div class="duelmain">  
+        <svg class="conv" id="duelChart" viewBox="0 0 620 260" role="img" aria-label="Measured odds of A beating B as a function of the head-start gap"></svg>  
+        <div class="convfoot">  
+          <span class="hint">y: A's measured odds against B, on a doubling ruler · x: A's extra head start</span>  
+        </div>  
+      </div>  
+    </div>  
+    <div class="ctls">  
+      <div class="ctl"><span class="cw wide">A's extra head start</span>  
+        <input type="range" id="dgap" min="0" max="2.3" step="0.023" value="0" aria-label="A's extra head start">  
+        <span class="pct" id="dgapVal">0.00</span>  
+      </div>  
+    </div>  
+    <div class="btnrow">  
+      <button id="duelBtn">Measure carefully at this gap</button>  
+      <span class="result" id="duelOut"></span>  
+    </div>  
+    <p class="smallnote">The dashed boxes are the luck rolls — same machine, same spread, for both words, every duel. Dragging leaves a faint dot per notch; the button runs 60,000 duels for a solid one and draws the line the dots are tracing.</p>  
+  </div>  
+  
+  <div class="prose">  
+    <p>Sweep the slider slowly from zero and watch the dots draw the answer. They climb through the ratio lines at perfectly even strides: <strong>every extra 0.69 of head start crosses exactly one more line — one more doubling of A's odds.</strong> From 1:1 to 2:1 takes 0.69 of gap; from 4:1 to 8:1 takes the same 0.69. Nowhere does a step of head start <em>add</em> a fixed amount to the win ratio — it always <em>multiplies</em> it. That's why the dots fall on a straight line on the doubling ruler, and a straight line on a doubling ruler is the visual signature of an exponential.</p>  
+    <p>Read the line backwards and you have the design rule: the gap that produces a given win ratio is the <strong>logarithm</strong> of that ratio. So give every word <em>head start = log of its probability</em>. Then any two words automatically stand at a gap equal to the log of their probability ratio — every pairwise win ratio in the field comes out correct simultaneously, from one assignment. The same four words on the correct ruler and the wrong one:</p>  
+  </div>  
+  
+  <div class="panel ladder">  
+    <div class="lrow">  
+      <div class="lname">log ruler ✓<br><span>head start = log(odds)</span></div>  
+      <div class="ltrack" id="ltrackLog">  
+        <div class="lline"></div>  
+      </div>  
+    </div>  
+    <div class="lrow">  
+      <div class="lname">linear ruler ✗<br><span>head start = the odds</span></div>  
+      <div class="ltrack" id="ltrackLin">  
+        <div class="lline"></div>  
+      </div>  
+    </div>  
+    <div class="lcap">The same four words, two rulers. The duel showed that each unit of gap multiplies the win ratio by a fixed factor, so correctness requires every doubling of probability to map to the same gap. The log ruler does that. On the linear ruler, the 5%→10% doubling maps to a gap of only +0.05 while 20%→40% maps to +0.20 — four times larger for the same doubling. The result: the low-probability words end up nearly tied, and the high-probability word wins far more than its posted share. That is the distortion you can trigger below.</div>  
+  </div>  
+  
+  <div class="prose">  
+    <p>The same conclusion, tested from the other direction: here is the full machine again — a 25,000-round tally like zone&nbsp;②'s, on a fixed, deliberately skewed lineup (pizza 55%, sushi 25%, tacos 14%, durian 6% — skewed because at even odds any symmetric rule produces the correct result). Choose the head-start recipe; two of them sound perfectly reasonable:</p>  
+  </div>  
+  
+  <div class="panel">  
+    <div class="recipes" id="recipes">  
+      <label class="recipe" data-r="lin">  
+        <input type="radio" name="recipe" value="lin">  
+        <span class="rt">Head start = the odds</span>  
+        <div class="rd">A 55% word starts 0.55 tall, a 6% word starts 0.06 tall. Add luck, tallest wins.</div>  
+      </label>  
+      <label class="recipe" data-r="mult">  
+        <input type="radio" name="recipe" value="mult">  
+        <span class="rt">No head start — scale the luck</span>  
+        <div class="rd">Multiply each word's luck roll by its odds. Biggest product wins.</div>  
+      </label>  
+      <label class="recipe" data-r="log">  
+        <input type="radio" name="recipe" value="log">  
+        <span class="rt">Head start = log of the odds</span>  
+        <div class="rd">The log ruler from above. Add luck, tallest wins.</div>  
+      </label>  
+    </div>  
+    <div class="legend">  
+      <span class="key"><span class="sw target"></span>posted odds</span>  
+      <span class="key"><span class="sw actual"></span>actual share of wins</span>  
+    </div>  
+    <div class="pairs" id="recipePairs"></div>  
+    <div class="verdict" id="verdict"></div>  
+  </div>  
+  
+  <div class="prose">  
+    <p class="note">The first recipe flattens everything toward a tie — head-start gaps between big and small odds are far too small, so durian wins vastly too often. The second does the opposite: multiplying by the odds drives the low-probability words to nearly zero wins. Only the log ruler reproduces the posted odds — and only because the luck distribution's particular shape is matched to it. That pairing isn't a coincidence; the <a href="#math">math section</a> proves the log ruler is forced, and shows the exact sense in which the luck shape is too.</p>  
+  </div>  
+</section>  
+  
+<hr class="sep">  
+  
+<section id="fineprint">  
+  <div class="prose">  
+    <div class="eyebrow">Part 6 · The fine print</div>  
+    <h2>What the trick does and doesn't promise</h2>  
+    <ul class="fine">  
+      <li><strong>"Unchanged odds" is a statement about the dice, not one transcript.</strong> With one fixed key, the same prompt produces the same text every time — the machine is deterministic. The guarantee is that <em>across</em> the secret rolls (fresh key, or fresh context), every word appears at exactly its posted odds. One draw from the watermarked machine is indistinguishable from one draw of honest dice.</li>  
+      <li><strong>The signal comes only from entropy the model's sampling already contained.</strong> Forced words (odds ≈ 100%) carry zero signal; confident text carries little. Detection strength scales with how much genuine choice the text contained — which is also the formal reason quality is untouched: the watermark never tilts the weights, it only replaces the randomness.</li>  
+      <li><strong>It survives verbatim copying, not rewriting.</strong> Paraphrasing, translating, or heavily editing the text re-picks the words without consulting the secret rolls, and the recomputed rolls regress toward an average of 50.</li>  
+      <li><strong>In practice the rolls come from a sliding window.</strong> The key is hashed together with the last few words of context to produce each candidate's roll, so verification only needs the text itself — at the cost that repeated phrases reuse rolls. Part&nbsp;4's generator is this exact recipe, caveat included.</li>  
+    </ul>  
+  </div>  
+</section>  
+  
+<hr class="sep">  
+  
+<section id="math">  
+  <div class="prose mathintro">  
+    <div class="eyebrow">Part 7 · The mathematics</div>  
+    <h2>Derivations and proofs</h2>  
+    <p>Everything above, made precise. Candidates <span class="m">i = 1, …, n</span> have probabilities <span class="m">p<sub>i</sub></span> (summing to 1). A pseudorandom function of the secret key and the context assigns each candidate a <strong>hidden score</strong> <span class="m">r<sub>i</sub></span>, modeled as independent Uniform(0,1) — the on-screen roll value of the demos, divided by 100.</p>  
+  </div>  
+  
+  <div class="thm">  
+    <h3>The rule, and Theorem 1 — exactness</h3>  
+    <p>Aaronson's rule selects the token</p>  
+    <p class="disp"><span class="m">T = argmax<sub>i</sub>&thinsp; r<sub>i</sub><sup>1/p<sub>i</sub></sup></span></p>  
+    <p>where <span class="m">r<sub>i</sub><sup>1/p<sub>i</sub></sup></span> is the <strong>derived score</strong>. Claim: <span class="m">P(T = i) = p<sub>i</sub></span>, exactly.</p>  
+    <p><em>Proof.</em> Let <span class="m">s<sub>i</sub> = r<sub>i</sub><sup>1/p<sub>i</sub></sup></span>. Its CDF is <span class="m">P(s<sub>i</sub> ≤ x) = P(r<sub>i</sub> ≤ x<sup>p<sub>i</sub></sup>) = x<sup>p<sub>i</sub></sup></span> on [0,1], with density <span class="m">p<sub>i</sub>&thinsp;x<sup>p<sub>i</sub>−1</sup></span>. Since the <span class="m">s<sub>j</sub></span> are independent (ties have probability zero),</p>  
+    <p class="disp"><span class="m">P(T = i) = ∫<sub>0</sub><sup>1</sup> p<sub>i</sub>&thinsp;x<sup>p<sub>i</sub>−1</sup> ∏<sub>j≠i</sub> x<sup>p<sub>j</sub></sup> dx = ∫<sub>0</sub><sup>1</sup> p<sub>i</sub>&thinsp;x<sup>p<sub>i</sub>−1</sup>&thinsp;x<sup>1−p<sub>i</sub></sup> dx = ∫<sub>0</sub><sup>1</sup> p<sub>i</sub> dx = p<sub>i</sub>.</span><span class="qed">∎</span></p>  
+    <p class="rem">The exponents conspire: the winner's density and the losers' CDFs multiply to a constant. This is why the match in Part&nbsp;2 is exact rather than approximate — the deterministic argmax <em>is</em> a sample from <span class="m">p</span>, with <span class="m">r</span> as its only source of randomness.</p>  
+  </div>  
+  
+  <div class="thm">  
+    <h3>Three costumes, one trick</h3>  
+    <p>Set <span class="m">E<sub>i</sub> = −ln r<sub>i</sub></span>, which is Exponential(1). Applying monotone maps to the derived score:</p>  
+    <p class="disp"><span class="m">argmax<sub>i</sub>&thinsp;r<sub>i</sub><sup>1/p<sub>i</sub></sup> &nbsp;=&nbsp; argmin<sub>i</sub>&thinsp;<span class="frac"><span>E<sub>i</sub></span><span>p<sub>i</sub></span></span> &nbsp;=&nbsp; argmax<sub>i</sub>&thinsp;( ln p<sub>i</sub> + G<sub>i</sub> ),&emsp; G<sub>i</sub> = −ln E<sub>i</sub></span></p>  
+    <p>The first equality takes logs and divides by <span class="m">p<sub>i</sub></span>; the second takes <span class="m">−ln</span> again. Each form is a classic:</p>  
+    <p>• <strong>Exponential race:</strong> <span class="m">E<sub>i</sub>/p<sub>i</sub></span> is Exponential with rate <span class="m">p<sub>i</sub></span>; the minimum of independent exponentials is index <span class="m">i</span> with probability <span class="m">p<sub>i</sub>&thinsp;/&thinsp;Σ<sub>j</sub>p<sub>j</sub> = p<sub>i</sub></span> — hourglasses draining at speed <span class="m">p<sub>i</sub></span>, first empty wins.</p>  
+    <p>• <strong>Gumbel-max:</strong> <span class="m">G<sub>i</sub> = −ln(−ln r<sub>i</sub>)</span> is standard Gumbel. This is the demo: head start <span class="m">ln p<sub>i</sub></span>, luck <span class="m">G<sub>i</sub></span>, tallest wins. The roll value shown on screen is exactly <span class="m">100·r<sub>i</sub></span>, so the demo's detector is Aaronson's detector, not a metaphor for it.</p>  
+  </div>  
+  
+  <div class="thm">  
+    <h3>Theorem 2 — the softmax lemma, and why the log is forced</h3>  
+    <p>Give candidate <span class="m">i</span> an arbitrary head start <span class="m">b<sub>i</sub></span> and independent standard Gumbel luck <span class="m">G<sub>i</sub></span>, with CDF <span class="m">F(x) = exp(−e<sup>−x</sup>)</span> and density <span class="m">f(x) = e<sup>−x</sup>&thinsp;exp(−e<sup>−x</sup>)</span>. Then</p>  
+    <p class="disp"><span class="m">P( b<sub>i</sub> + G<sub>i</sub> is the max ) = <span class="frac"><span>e<sup>b<sub>i</sub></sup></span><span>Σ<sub>j</sub> e<sup>b<sub>j</sub></sup></span></span></span></p>  
+    <p><em>Proof.</em> Condition on <span class="m">G<sub>i</sub> = g</span>. Candidate <span class="m">i</span> wins iff <span class="m">G<sub>j</sub> &lt; g + b<sub>i</sub> − b<sub>j</sub></span> for all <span class="m">j ≠ i</span>, so</p>  
+    <p class="disp"><span class="m">P(win) = ∫ f(g) ∏<sub>j≠i</sub> F(g + b<sub>i</sub> − b<sub>j</sub>) dg = ∫ e<sup>−g</sup> exp(&thinsp;−e<sup>−g</sup> Σ<sub>j</sub> e<sup>b<sub>j</sub>−b<sub>i</sub></sup>&thinsp;) dg</span></p>  
+    <p>where the product of the exponentials absorbed the <span class="m">j = i</span> term (it equals <span class="m">exp(−e<sup>−g</sup>)</span>, i.e. <span class="m">e<sup>b<sub>i</sub>−b<sub>i</sub></sup> = 1</span> in the sum). Substitute <span class="m">t = e<sup>−g</sup></span>, <span class="m">dt = −e<sup>−g</sup>dg</span>, and write <span class="m">S = Σ<sub>j</sub> e<sup>b<sub>j</sub>−b<sub>i</sub></sup></span>:</p>  
+    <p class="disp"><span class="m">P(win) = ∫<sub>0</sub><sup>∞</sup> e<sup>−St</sup> dt = <span class="frac"><span>1</span><span>S</span></span> = <span class="frac"><span>e<sup>b<sub>i</sub></sup></span><span>Σ<sub>j</sub> e<sup>b<sub>j</sub></sup></span></span>.</span><span class="qed">∎</span></p>  
+    <p>Win shares are the <strong>softmax</strong> of the head starts. To land on <span class="m">p<sub>i</sub></span> you need <span class="m">e<sup>b<sub>i</sub></sup> ∝ p<sub>i</sub></span>, i.e. <span class="m">b<sub>i</sub> = ln p<sub>i</sub> + c</span>. The logarithm in Part&nbsp;5 is not a design taste; it is the unique solution.</p>  
+    <p class="rem"><em>Why Gumbel luck, and not some other shape?</em> Gumbel is max-stable under location shifts: the max of shifted Gumbels is again Gumbel, with the shifts folding into a log-sum-exp — that is what made the integral collapse. It is essentially the only additive-noise shape whose argmax yields choice probabilities depending on the <span class="m">b<sub>i</sub></span> only through softmax (this is Luce's choice axiom in disguise, and the reason the trick has an exact form at all). Any other luck distribution, paired with any head-start rule, fails to reproduce arbitrary <span class="m">p</span> exactly — which is what you watched happen with recipe one.</p>  
+  </div>  
+  
+  <div class="thm">  
+    <h3>Theorem 3 — the winner's fingerprint</h3>  
+    <p>Let <span class="m">M = max<sub>i</sub> s<sub>i</sub></span> be the winning derived score. Its CDF is <span class="m">P(M ≤ x) = ∏<sub>i</sub> x<sup>p<sub>i</sub></sup> = x</span> — the winning <em>derived</em> score is Uniform(0,1) no matter who wins. But the winner's <em>hidden</em> score is <span class="m">r<sub>T</sub> = M<sup>p<sub>T</sub></sup></span>, so conditioned on <span class="m">T = i</span>,</p>  
+    <p class="disp"><span class="m">P(r<sub>T</sub> ≤ x | T = i) = x<sup>1/p<sub>i</sub></sup>,&emsp; E[&thinsp;r<sub>T</sub> | T = i&thinsp;] = <span class="frac"><span>1</span><span>1 + p<sub>i</sub></span></span></span></p>  
+    <p>Always at least ½, and equal to ½ only when <span class="m">p<sub>i</sub> = 1</span>. A 6%-probability winner averages <span class="m">1/1.06 ≈ 0.94</span>; a forced token averages 0.50 — exactly uniform, zero signal. Averaged over who wins, the expected winning hidden score is <span class="m">E[r<sub>T</sub>] = Σ<sub>i</sub> p<sub>i</sub>/(1+p<sub>i</sub>)</span> — the "watermark predicts" figure printed under zone&nbsp;③'s histogram. This is the right-hand histogram of Part&nbsp;3, and the precise sense in which low-entropy text carries no watermark.</p>  
+  </div>  
+  
+  <div class="thm">  
+    <h3>Theorem 4 — the detector</h3>  
+    <p>The verifier re-computes the hidden score <span class="m">r<sub>t</sub></span> of each observed token <span class="m">t</span> and sums <span class="m">v<sub>t</sub> = −ln(1 − r<sub>t</sub>)</span> over the passage.</p>  
+    <p><strong>Unrelated text:</strong> the observed tokens were not chosen by these rolls, so <span class="m">r<sub>t</sub></span> is Uniform and <span class="m">v<sub>t</sub></span> is Exponential(1): mean 1 per token.</p>  
+    <p><strong>Watermarked text:</strong> using <span class="m">r<sub>T</sub> = M<sup>p</sup></span> with <span class="m">M</span> Uniform, moments are <span class="m">E[r<sub>T</sub><sup>k</sup>] = 1/(1+kp)</span>, so expanding the logarithm,</p>  
+    <p class="disp"><span class="m">E[v | p] = E[&thinsp;Σ<sub>k≥1</sub> r<sup>k</sup>/k&thinsp;] = Σ<sub>k≥1</sub> <span class="frac"><span>1</span><span>k(1 + kp)</span></span> &nbsp;≥&nbsp; 1</span></p>  
+    <p>with equality only at <span class="m">p = 1</span> (there the series telescopes to <span class="m">Σ 1/(k(k+1)) = 1</span>). At <span class="m">p = ½</span> it telescopes to <span class="m">Σ (1/k − 1/(k+2))/1 = 3/2</span>. Each genuinely uncertain token adds a strictly positive expected bump; summed over a passage and compared against the mean-1, variance-1 baseline, standard concentration gives a detection confidence that grows exponentially in the total entropy of the text.</p>  
+  </div>  
+  
+  <div class="thm">  
+    <h3>What "distribution-preserving" means, precisely</h3>  
+    <p>Model the pseudorandom function as ideal: distinct (key, context) pairs give fresh independent uniforms. Theorem&nbsp;1 then says each token is an <em>exact</em> sample from the model's distribution <span class="m">p(&thinsp;·&thinsp;| context)</span>, with the PRF as the randomness — so the distribution over full transcripts, taken over a uniformly random key, equals ordinary sampling exactly. For a <em>fixed</em> key the map is deterministic (a derandomization), which is observable only by re-running the same prompt under the same key. Against anyone who cannot distinguish the PRF from true randomness, watermarked output is computationally indistinguishable from the unwatermarked model — in contrast to logit-biasing schemes (e.g. red/green vocabularies), which shift the distribution itself and pay for detectability in quality.</p>  
+  </div>  
+</section>  
+  
+<footer>  
+  Companion explainer to the watermarking scheme Scott Aaronson described publicly in late 2022 while at OpenAI (the "Gumbel softmax scheme," also known as exponential-minimum sampling). All simulations run live on this page; reload for fresh dice.  
+</footer>  
+  
+</div>  
+<div id="tip" role="presentation"></div>  
+  
+<script>  
+(function(){  
+"use strict";  
+const $ = s => document.querySelector(s);  
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;  
+  
+const MENU = ["pizza","sushi","tacos","durian","ramen","bagels"];  
+const MAXW = 6;  
+let words = [  
+  {w:"pizza", wt:50, c:0},  
+  {w:"sushi", wt:50, c:1},  
+];  
+let N = words.length;  
+  
+function probs(){  
+  const t = words.reduce((a,x)=>a+x.wt,0);  
+  return words.map(x=>x.wt/t);  
+}  
+function rnd(){  
+  const u = Math.random();  
+  return Math.min(Math.max(u, 1e-9), 1-1e-9);  
+}  
+const gumbel = u => -Math.log(-Math.log(u));  
+const fmtPct = x => (x*100).toFixed(1) + "%";  
+  
+/* deterministic dice: hash(key · context · candidate) → roll value in (0,1) */  
+function hash32(str){  
+  let h = 0x811c9dc5;  
+  for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }  
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);  
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);  
+  h ^= h >>> 16;  
+  return h >>> 0;  
+}  
+const prf = (key, ctx, cand) => (hash32(key + "␟" + ctx + "␟" + cand) + 0.5) / 4294967296;  
+const randKey = () => Array.from({length:8}, () => "0123456789abcdef"[(Math.random()*16)|0]).join("");  
+let KEY = randKey();  
+  
+/* ---------- tooltip ---------- */  
+const tip = $("#tip");  
+function bindTip(el, text){  
+  el.addEventListener("mousemove", e => {  
+    tip.textContent = typeof text === "function" ? text() : text;  
+    tip.style.display = "block";  
+    const pad = 14;  
+    let x = e.clientX + pad, y = e.clientY + pad;  
+    const r = tip.getBoundingClientRect();  
+    if (x + r.width > innerWidth - 8) x = e.clientX - r.width - pad;  
+    if (y + r.height > innerHeight - 8) y = e.clientY - r.height - pad;  
+    tip.style.left = x + "px"; tip.style.top = y + "px";  
+  });  
+  el.addEventListener("mouseleave", () => { tip.style.display = "none"; });  
+}  
+  
+/* ---------- the machine: one stream of rolls, three views ---------- */  
+const UNIT = 19;                 // px per score unit  
+const BASE_OFF = 6.2;            // display offset for ln(p)  
+const LUCK_OFF = 2.0;            // display offset for gumbel  
+const BINS = 20;  
+const stage = $("#stage"), under = $("#under"), ctls = $("#ctls");  
+const slots = [], rolls = [];  
+let lastRound = null;  
+const winLine = document.createElement("div");  
+winLine.className = "winline";  
+winLine.style.display = "none";  
+let sim;  
+function freshSim(){  
+  sim = {n:0, wins:new Array(N).fill(0),  
+         allBins:new Array(BINS).fill(0), winBins:new Array(BINS).fill(0),  
+         allSum:0, allN:0, winSum:0, snaps:[]};  
+}  
+freshSim();  
+  
+function buildMachine(){  
+  N = words.length;  
+  stage.innerHTML = ""; under.innerHTML = ""; ctls.innerHTML = "";  
+  slots.length = 0; rolls.length = 0;  
+  words.forEach((wd,i)=>{  
+    const slot = document.createElement("div");  
+    slot.className = "slot";  
+    slot.innerHTML = '<div class="crown">wins ✓</div>' +  
+      '<div class="col"><div class="seg luck"></div><div class="seg base"></div></div>';  
+    stage.appendChild(slot);  
+    slots.push(slot);  
+    bindTip(slot.querySelector(".col"), ()=>{  
+      const p = probs()[i];  
+      const r = lastRound ? " · rolled " + Math.round(lastRound.u[i]*100) + "/100" : "";  
+      return wd.w + " · odds " + fmtPct(p) + r;  
+    });  
+  
+    const cell = document.createElement("div");  
+    cell.className = "ucell";  
+    cell.innerHTML = '<div class="wname"><span class="wdot bg' + wd.c + '"></span>' + wd.w + '</div>' +  
+      '<div class="wodds"></div><div class="wroll"></div>';  
+    under.appendChild(cell);  
+    rolls.push(cell);  
+  
+    const ctl = document.createElement("div");  
+    ctl.className = "ctl";  
+    ctl.innerHTML = '<span class="cw">' + wd.w + '</span>' +  
+      '<input type="range" min="1" max="100" value="' + wd.wt + '" aria-label="odds weight for ' + wd.w + '">' +  
+      '<span class="pct"></span>' +  
+      (words.length > 2 ? '<button class="xw" aria-label="remove ' + wd.w + '">×</button>' : '');  
+    ctls.appendChild(ctl);  
+    ctl.querySelector("input").addEventListener("input", e => {  
+      words[i].wt = +e.target.value;  
+      onOddsChange();  
+    });  
+    const xw = ctl.querySelector(".xw");  
+    if (xw) xw.addEventListener("click", ()=>{  
+      if (bulkRunning) return;  
+      words.splice(i,1);  
+      buildMachine();  
+      onOddsChange();  
+    });  
+  });  
+  stage.appendChild(winLine);  
+  $("#addWord").style.display = words.length >= MAXW ? "none" : "";  
+}  
+  
+const PRESETS = [  
+  [["pizza",50],["sushi",50]],  
+  [["pizza",55],["sushi",25],["tacos",14],["durian",6]],  
+  [["pizza",100],["sushi",1],["tacos",1],["durian",1]],  
+  [["pizza",20],["sushi",20],["tacos",20],["durian",20],["ramen",20],["bagels",20]],  
+];  
+document.querySelectorAll(".preset").forEach(btn=>{  
+  btn.addEventListener("click", ()=>{  
+    if (bulkRunning) return;  
+    words = PRESETS[+btn.dataset.p].map(([w,wt],i)=>({w, wt, c:i}));  
+    buildMachine();  
+    onOddsChange();  
+  });  
+});  
+  
+$("#addWord").addEventListener("click", ()=>{  
+  if (bulkRunning || words.length >= MAXW) return;  
+  const used = new Set(words.map(x=>x.w));  
+  const usedC = new Set(words.map(x=>x.c));  
+  const next = MENU.find(w=>!used.has(w)) || ("word " + (words.length+1));  
+  let c = 0; while (usedC.has(c)) c++;  
+  words.push({w:next, wt:25, c});  
+  buildMachine();  
+  onOddsChange();  
+});  
+  
+function renderBases(){  
+  const p = probs();  
+  words.forEach((wd,i)=>{  
+    const h = Math.max(8, (Math.log(p[i]) + BASE_OFF) * UNIT);  
+    slots[i].querySelector(".base").style.height = h + "px";  
+    rolls[i].querySelector(".wodds").textContent = "odds " + fmtPct(p[i]);  
+    ctls.children[i].querySelector(".pct").textContent = Math.round(p[i]*100) + "%";  
+  });  
+}  
+  
+/* every round feeds all three zones: the stage, the tally, the histograms */  
+/* one round, appended to the dataset individually */  
+function playOne(lp){  
+  const u = new Array(N), g = new Array(N);  
+  const roundNo = sim.n + 1;  
+  let best = 0, bs = -Infinity;  
+  for (let i=0;i<N;i++){  
+    u[i] = prf(KEY, "round " + roundNo, words[i].w); g[i] = gumbel(u[i]);  
+    const s = lp[i] + g[i];  
+    sim.allBins[Math.min(BINS-1, (u[i]*BINS)|0)]++;  
+    sim.allSum += u[i]; sim.allN++;  
+    if (s > bs){ bs = s; best = i; }  
+  }  
+  sim.n++; sim.wins[best]++;  
+  sim.winBins[Math.min(BINS-1, (u[best]*BINS)|0)]++;  
+  sim.winSum += u[best];  
+  snapshot(false);  
+  return {u, g, best};  
+}  
+function doRounds(k){  
+  const lp = probs().map(Math.log);  
+  let last = null;  
+  for (let r=0;r<k;r++) last = playOne(lp);  
+  snapshot(true);  
+  lastRound = last;  
+  renderStage();  
+  renderTallies();  
+}  
+/* snapshot schedule: every round up to 100, then only when the round count has  
+   grown 2% past the previous snapshot — even coverage at every zoom level,  
+   bounded size, and no thinning that would hollow out the early curve */  
+function snapshot(force){  
+  if (!sim.n) return; // nothing to record — and n=0 would put NaN shares on the chart  
+  const last = sim.snaps.length ? sim.snaps[sim.snaps.length-1] : null;  
+  if (last && last.n === sim.n) return;  
+  if (!force && sim.n > 100 && last && sim.n < last.n * 1.02 + 1) return;  
+  sim.snaps.push({n:sim.n, s:sim.wins.map(w=>w/sim.n)});  
+}  
+  
+function renderStage(){  
+  if (!lastRound) return;  
+  const u = lastRound.u, g = lastRound.g, best = lastRound.best;  
+  const p = probs();  
+  words.forEach((wd,i)=>{  
+    const h = Math.max(4, Math.min((g[i] + LUCK_OFF), 8.6) * UNIT);  
+    slots[i].querySelector(".luck").style.height = h + "px";  
+    slots[i].classList.toggle("dim", i !== best);  
+    slots[i].querySelector(".crown").classList.toggle("on", i === best);  
+    rolls[i].querySelector(".wroll").textContent = "rolled " + Math.round(u[i]*100) + "/100";  
+  });  
+  const baseH = Math.max(8, (Math.log(p[best]) + BASE_OFF) * UNIT);  
+  const luckH = Math.max(4, Math.min((g[best] + LUCK_OFF), 8.6) * UNIT);  
+  winLine.style.display = "";  
+  winLine.style.bottom = (baseH + 2 + luckH) + "px";  
+  const ub = Math.round(u[best]*100);  
+  $("#result").innerHTML = "Round " + sim.n.toLocaleString() + ": <b>" + words[best].w + "</b> (" +  
+    Math.round(p[best]*100) + "% odds) wins on a " + ub + "/100 roll.";  
+  $("#roundChip").textContent = sim.n.toLocaleString();  
+}  
+function clearStage(){  
+  lastRound = null;  
+  slots.forEach(s=>{  
+    s.querySelector(".luck").style.height = "0px";  
+    s.classList.remove("dim");  
+    s.querySelector(".crown").classList.remove("on");  
+  });  
+  rolls.forEach(c=>{ c.querySelector(".wroll").textContent = ""; });  
+  winLine.style.display = "none";  
+  $("#result").textContent = "";  
+  $("#roundChip").textContent = "–";  
+}  
+  
+/* paired-bars renderer (used by the recipe experiment in Part 4) */  
+function buildPairs(container, list){  
+  container.innerHTML = "";  
+  return list.map(wd=>{  
+    const row = document.createElement("div");  
+    row.className = "prow";  
+    row.innerHTML = '<div class="pl">' + wd.w + '</div>' +  
+      '<div class="pbars">' +  
+      '<div class="ptrack"><div class="pbar target"></div><span class="pv"></span></div>' +  
+      '<div class="ptrack"><div class="pbar actual"></div><span class="pv"></span></div>' +  
+      '</div>';  
+    container.appendChild(row);  
+    return row;  
+  });  
+}  
+function renderPairs(rows, targets, actuals){  
+  const mx = Math.max(...targets, ...(actuals || targets), 0.01) * 1.15;  
+  rows.forEach((row,i)=>{  
+    const tb = row.querySelectorAll(".pbar"), tv = row.querySelectorAll(".pv");  
+    tb[0].style.width = (targets[i]/mx*100) + "%";  
+    tv[0].textContent = fmtPct(targets[i]);  
+    if (actuals){  
+      tb[1].style.width = (actuals[i]/mx*100) + "%";  
+      tv[1].textContent = fmtPct(actuals[i]);  
+    } else {  
+      tb[1].style.width = "0%";  
+      tv[1].textContent = "—";  
+    }  
+  });  
+}  
+  
+/* histograms */  
+function buildBins(container, label){  
+  container.innerHTML = "";  
+  const els = [];  
+  for (let b=0;b<BINS;b++){  
+    const d = document.createElement("div");  
+    d.className = "bin";  
+    container.appendChild(d);  
+    els.push(d);  
+    bindTip(d, ()=>{  
+      const arr = label === "all" ? sim.allBins : sim.winBins;  
+      return (b*5) + "–" + (b*5+5) + " · " + arr[b].toLocaleString() + " rolls";  
+    });  
+  }  
+  return els;  
+}  
+const winEls = buildBins($("#winBins"), "win");  
+  
+function addOverlay(container){  
+  const NS = "http://www.w3.org/2000/svg";  
+  const svg = document.createElementNS(NS, "svg");  
+  svg.setAttribute("class", "binsvg");  
+  svg.setAttribute("viewBox", "0 0 100 100");  
+  svg.setAttribute("preserveAspectRatio", "none");  
+  const mk = (name, cls) => {  
+    const e = document.createElementNS(NS, name);  
+    e.setAttribute("class", cls);  
+    e.setAttribute("vector-effect", "non-scaling-stroke");  
+    svg.appendChild(e);  
+    return e;  
+  };  
+  // white (expected) drawn first, red (actual) after — red always on top  
+  const o = {  
+    svg,  
+    expMean: mk("line", "expline solid"),  
+    expDist: mk("line", "expline dotted"),  
+    actDist: mk("polyline", "actline dotted"),  
+    actMean: mk("line", "actline solid"),  
+  };  
+  container.appendChild(svg);  
+  return o;  
+}  
+function setOverlay(o, expX, actX, expH, hs){  
+  o.expMean.setAttribute("x1", expX); o.expMean.setAttribute("x2", expX);  
+  o.expMean.setAttribute("y1", 0);    o.expMean.setAttribute("y2", 100);  
+  const ey = (100 - Math.min(100, expH)).toFixed(2);  
+  o.expDist.setAttribute("x1", 0);   o.expDist.setAttribute("x2", 100);  
+  o.expDist.setAttribute("y1", ey);  o.expDist.setAttribute("y2", ey);  
+  o.actMean.setAttribute("x1", actX); o.actMean.setAttribute("x2", actX);  
+  o.actMean.setAttribute("y1", 0);    o.actMean.setAttribute("y2", 100);  
+  if (hs){  
+    o.actDist.style.display = "";  
+    o.actDist.setAttribute("points",  
+      hs.map((h,k)=>((k+0.5)*(100/hs.length)).toFixed(2) + "," + (100-h).toFixed(2)).join(" "));  
+  } else {  
+    o.actDist.style.display = "none";  
+  }  
+}  
+const allOv = addOverlay($("#splitBins"));  
+const winOv = addOverlay($("#winBins"));  
+  
+let splitMode = false;  
+const splitEls = (function(){  
+  const c = $("#splitBins");  
+  const arr = [];  
+  for (let b=0;b<BINS;b++){  
+    const d = document.createElement("div");  
+    d.className = "sbin";  
+    d.innerHTML = '<div class="sseg lose"></div><div class="sseg win"></div>';  
+    c.appendChild(d);  
+    arr.push({lose:d.querySelector(".lose"), win:d.querySelector(".win")});  
+    bindTip(d, ()=>{  
+      const tot = sim.allBins[b];  
+      if (!splitMode) return (b*5) + "–" + (b*5+5) + " · " + tot.toLocaleString() + " rolls";  
+      const w = sim.winBins[b];  
+      return (b*5) + "–" + (b*5+5) + " · " + w.toLocaleString() + " winning / " + (tot-w).toLocaleString() + " losing";  
+    });  
+  }  
+  return arr;  
+})();  
+document.querySelectorAll(".tgl").forEach(btn=>{  
+  btn.addEventListener("click", ()=>{  
+    splitMode = btn.dataset.m === "split";  
+    document.querySelectorAll(".tgl").forEach(b=>b.classList.toggle("sel", b === btn));  
+    $("#splitBins").classList.toggle("total", !splitMode);  
+    $("#splitLegend").style.display = splitMode ? "" : "none";  
+    renderTallies();  
+  });  
+});  
+  
+/* ---------- zone ②: convergence chart ---------- */  
+const SVGNS = "http://www.w3.org/2000/svg";  
+const conv = $("#conv");  
+const CV = {xL:40, xR:506, yT:14, yB:206};  
+function svgEl(name, attrs, cls){  
+  const e = document.createElementNS(SVGNS, name);  
+  for (const k in attrs) e.setAttribute(k, attrs[k]);  
+  if (cls) e.setAttribute("class", cls);  
+  return e;  
+}  
+function yPix(v){ return CV.yB - (CV.yB - CV.yT) * v; }  
+function renderConv(){  
+  conv.innerHTML = "";  
+  [0,.25,.5,.75,1].forEach(v=>{  
+    conv.appendChild(svgEl("line", {x1:CV.xL, x2:CV.xR, y1:yPix(v), y2:yPix(v)}, "grid"));  
+    const t = svgEl("text", {x:CV.xL-6, y:yPix(v)+3.5, "text-anchor":"end"});  
+    t.textContent = v === 1 ? "100%" : Math.round(v*100);  
+    conv.appendChild(t);  
+  });  
+  const p = probs();  
+  p.forEach((pi,i)=>{  
+    conv.appendChild(svgEl("line", {x1:CV.xL, x2:CV.xR, y1:yPix(pi), y2:yPix(pi)}, "tgt cl"+words[i].c));  
+  });  
+  const snaps = sim.snaps;  
+  if (!snaps.length){  
+    const t = svgEl("text", {x:(CV.xL+CV.xR)/2, y:(CV.yT+CV.yB)/2 - 8, "text-anchor":"middle"});  
+    t.textContent = "play rounds to draw the tally";  
+    conv.appendChild(t);  
+    return;  
+  }  
+  const nMax = snaps[snaps.length-1].n;  
+  const xPix = n => CV.xL + (CV.xR - CV.xL) * (nMax > 1 ? (n-1)/(nMax-1) : 1);  
+  const ends = [];  
+  for (let i=0;i<N;i++){  
+    const pts = snaps.map(sn => xPix(sn.n).toFixed(1) + "," + yPix(sn.s[i]).toFixed(1)).join(" ");  
+    conv.appendChild(svgEl("polyline", {points:pts}, "ln cl"+words[i].c));  
+    ends.push({i, y:yPix(snaps[snaps.length-1].s[i]), share:snaps[snaps.length-1].s[i]});  
+  }  
+  ends.sort((a,b)=>a.y-b.y);  
+  let prevY = -Infinity;  
+  ends.forEach(e=>{ e.ly = Math.max(e.y, prevY + 15); prevY = e.ly; });  
+  const overflow = Math.max(0, ends[ends.length-1].ly - CV.yB);  
+  ends.forEach(e=>{  
+    conv.appendChild(svgEl("circle", {cx:CV.xR, cy:e.y, r:4.5}, "enddot fl"+words[e.i].c));  
+    const t = svgEl("text", {x:CV.xR+10, y:(e.ly - overflow)+3.5}, "endlab");  
+    t.appendChild(document.createTextNode(words[e.i].w + " "));  
+    const b = document.createElementNS(SVGNS, "tspan");  
+    b.textContent = fmtPct(e.share);  
+    t.appendChild(b);  
+    conv.appendChild(t);  
+  });  
+}  
+  
+function renderTallies(){  
+  $("#simCount").textContent = sim.n.toLocaleString() + " rounds played";  
+  const p = probs();  
+  const expW = p.reduce((a,x)=>a + x/(1+x), 0) * 100;  
+  $("#winExp").innerHTML = "watermark predicts <b>" + expW.toFixed(1) + "</b>";  
+  // static watermark prediction for winning rolls (depends only on the odds):  
+  // 20-bin probabilities P20 from the winner-roll CDF Σ p_i·x^(1/p_i), and their max M.  
+  // The right chart's scale is n·M, so the red curve never moves as rounds accumulate.  
+  const P20 = [];  
+  for (let b=0;b<BINS;b++){  
+    const x1 = b/BINS, x2 = (b+1)/BINS;  
+    let c = 0;  
+    for (let i=0;i<N;i++) c += p[i] * (Math.pow(x2, 1/p[i]) - Math.pow(x1, 1/p[i]));  
+    P20.push(c);  
+  }  
+  const M = Math.max(...P20);  
+  // left chart static scale: the white fair-expectation line is pinned at 70%  
+  // of chart height and never moves; the bars converge onto it  
+  const eA = sim.allN ? sim.allN/BINS : 1;  
+  for (let b=0;b<BINS;b++){  
+    winEls[b].style.height = (sim.n ? Math.min(100, sim.winBins[b]/(sim.n*M)*100) : 0) + "%";  
+    const wv = splitMode ? sim.winBins[b] : sim.allBins[b];  
+    const lv = splitMode ? (sim.allBins[b] - sim.winBins[b]) : 0;  
+    const tot = wv + lv;  
+    const totH = Math.min(100, tot/eA*70);  
+    const winH = tot ? totH * wv/tot : 0;  
+    splitEls[b].win.style.height = winH + "%";  
+    splitEls[b].lose.style.height = (totH - winH) + "%";  
+  }  
+  $("#allMean").textContent = sim.allN ? (sim.allSum/sim.allN*100).toFixed(1) : "–";  
+  $("#winMean").textContent = sim.n ? (sim.winSum/sim.n*100).toFixed(1) : "–";  
+  allOv.svg.style.display = winOv.svg.style.display = sim.n > 0 ? "" : "none";  
+  if (sim.n > 0){  
+    // red dotted curve: the watermark-predicted winner-roll density  
+    // f(x) = Σ x^(1/p_i − 1) (from Theorem 3), one point per roll value,  
+    // on the chart's static scale — deterministic, never moves with the rolls  
+    const predWin = [];  
+    for (let k=0;k<100;k++){  
+      const x = (k + 0.5)/100;  
+      let f = 0;  
+      for (let i=0;i<N;i++) f += Math.pow(x, 1/p[i] - 1);  
+      predWin.push(Math.min(100, (f/BINS)/M*100));  
+    }  
+    // no red curve on the left chart: the watermark predicts exactly the  
+    // fair distribution for raw rolls, so the white line already is it  
+    setOverlay(allOv, 50, sim.allSum/sim.allN*100, 70, null);  
+    setOverlay(winOv, 50, sim.winSum/sim.n*100, (1/BINS)/M*100, predWin);  
+  }  
+  renderConv();  
+}  
+  
+function resetMachine(){  
+  freshSim();  
+  clearStage();  
+  renderTallies();  
+}  
+  
+const runBtns = ["playBtn","run100","run1k","run10k","simReset"];  
+let bulkRunning = false;  
+function setRunBtns(disabled){  
+  runBtns.forEach(id=>{ $("#"+id).disabled = disabled; });  
+  $("#addWord").disabled = disabled;  
+  document.querySelectorAll(".preset").forEach(b=>{ b.disabled = disabled; });  
+  ctls.querySelectorAll("input,button").forEach(el=>{ el.disabled = disabled; });  
+  $("#keyChip").style.pointerEvents = disabled ? "none" : "";  
+}  
+/* bulk runs: rounds execute one at a time, paced against the wall clock.  
+   Each animation frame plays exactly enough rounds to keep the completed  
+   count at total·(elapsed/duration), so every batch takes its stated time  
+   regardless of display refresh rate. */  
+function runRounds(total, seconds){  
+  if (bulkRunning) return;  
+  bulkRunning = true;  
+  setRunBtns(true);  
+  const lp = probs().map(Math.log);  
+  const t0 = performance.now(), dur = seconds * 1000;  
+  let done = 0;  
+  (function frame(){  
+    const target = Math.min(total, Math.floor(total * (performance.now() - t0) / dur));  
+    let last = null;  
+    while (done < target){  
+      last = playOne(lp);  
+      done++;  
+    }  
+    snapshot(true);  
+    if (last){ lastRound = last; renderStage(); }  
+    renderTallies();  
+    if (done < total) requestAnimationFrame(frame);  
+    else { bulkRunning = false; setRunBtns(false); }  
+  })();  
+}  
+$("#playBtn").addEventListener("click", ()=>{ if (!bulkRunning) doRounds(1); });  
+$("#run100").addEventListener("click", ()=>runRounds(100, 2.5));  
+$("#run1k").addEventListener("click", ()=>runRounds(1000, 5));  
+$("#run10k").addEventListener("click", ()=>runRounds(10000, 5));  
+$("#simReset").addEventListener("click", ()=>{ if (!bulkRunning) resetMachine(); });  
+$("#keyChip").textContent = KEY;  
+$("#keyChip").addEventListener("click", ()=>{  
+  if (bulkRunning) return;  
+  KEY = randKey();  
+  $("#keyChip").textContent = KEY;  
+  resetMachine();  
+  doRounds(1);  
+});  
+  
+/* ---------- Part 4, demonstration 1: one key, fresh windows ---------- */  
+const AWORDS = ("the of and a to in is you that it he was for on are as with his they i at be this have from or one had by word but not what all were we when your can said there use an each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people").split(" ");  
+const ACANDS = [["pizza",.45],["sushi",.30],["tacos",.25]];  
+const AP = ACANDS.map(x=>x[1]);  
+const AMAX = AWORDS.length * AWORDS.length;  
+const aRows = buildPairs($("#aTally"), ACANDS.map(x=>({w:x[0]})));  
+let aKey = randKey(), aN = 0, aWins = [0,0,0], aLast = null;  
+function contestRows(rows, best){  
+  let html = '<div class="grow head"><span>candidate</span><span>odds</span><span>roll</span><span>head start + luck = total</span></div>';  
+  rows.forEach((r,i)=>{  
+    html += '<div class="grow' + (i===best ? ' win' : '') + '">' +  
+      '<span>' + r.w + '</span>' +  
+      '<span>' + Math.round(r.p*100) + '%</span>' +  
+      '<span>' + Math.round(r.u*100) + '/100</span>' +  
+      '<span>' + Math.log(r.p).toFixed(2) + ' + ' + gumbel(r.u).toFixed(2) + ' = ' + r.s.toFixed(2) + (i===best ? ' ✓ wins' : '') + '</span>' +  
+      '</div>';  
+  });  
+  return html;  
+}  
+function aRender(){  
+  $("#akey").textContent = aKey;  
+  $("#aCount").textContent = aN.toLocaleString() + " distinct windows fed" + (aN >= AMAX ? " — all of them" : "");  
+  renderPairs(aRows, AP, aN ? aWins.map(w=>w/aN) : null);  
+  const d = $("#aWin");  
+  if (!aLast){  
+    d.innerHTML = '<div class="gctx">press "feed one window" to hash the first contest</div>';  
+  } else {  
+    d.innerHTML = '<div class="gctx">window ' + aN.toLocaleString() + ' · 「<b>' + aLast.ctx + '</b>」 → same key, fresh rolls:</div>' +  
+      contestRows(aLast.rows, aLast.best);  
+  }  
+  const done = aN >= AMAX;  
+  ["aNext","a100","a1000","aAll"].forEach(id=>{ $("#"+id).disabled = done; });  
+}  
+function feedWindows(k){  
+  k = Math.min(k, AMAX - aN);  
+  for (let t=0;t<k;t++){  
+    const ctx = AWORDS[(aN / AWORDS.length) | 0] + " " + AWORDS[aN % AWORDS.length];  
+    let best = 0, bs = -Infinity;  
+    const rows = ACANDS.map(([w,p])=>{  
+      const u = prf(aKey, ctx, w);  
+      const s = Math.log(p) + gumbel(u);  
+      return {w, p, u, s};  
+    });  
+    rows.forEach((r,i)=>{ if (r.s > bs){ bs = r.s; best = i; } });  
+    aWins[best]++; aN++;  
+    aLast = {ctx, rows, best};  
+  }  
+  aRender();  
+}  
+$("#aNext").addEventListener("click", ()=>feedWindows(1));  
+$("#a100").addEventListener("click", ()=>feedWindows(100));  
+$("#a1000").addEventListener("click", ()=>feedWindows(1000));  
+$("#aAll").addEventListener("click", ()=>feedWindows(AMAX));  
+$("#akey").addEventListener("click", ()=>{  
+  aKey = randKey(); aN = 0; aWins = [0,0,0]; aLast = null;  
+  aRender(); feedWindows(1);  
+});  
+  
+/* ---------- Part 4, demonstration 2: the repeated window ---------- */  
+const BTAB = {  
+  "is":     [["pizza",.4],["sushi",.3],["tacos",.3]],  
+  "pizza":  [["with",.45],["and",.35],["again",.2]],  
+  "sushi":  [["with",.45],["and",.35],["again",.2]],  
+  "tacos":  [["with",.45],["and",.35],["again",.2]],  
+  "with":   [["cheese",.35],["rice",.35],["salsa",.3]],  
+  "cheese": [["and",.7],["again",.3]],  
+  "rice":   [["and",.7],["again",.3]],  
+  "salsa":  [["and",.7],["again",.3]],  
+  "and":    [["pizza",.34],["sushi",.33],["tacos",.33]],  
+  "again":  [["and",1]],  
+};  
+const BMAX = 40;  
+let bKey = randKey(), bL = null, bR = null, bSel = -1;  
+function writeChain(key){  
+  const st = {ctx:["food","is"], steps:[], seen:{}, loopAt:-1, reps:0};  
+  while (st.steps.length < BMAX){  
+    const ctxKey = st.ctx.join(" ");  
+    const cands = BTAB[st.ctx[1]];  
+    let best = 0, bs = -Infinity;  
+    const rows = cands.map(([w,p])=>{  
+      const u = key ? prf(key, ctxKey, w) : rnd();  
+      const s = Math.log(p) + gumbel(u);  
+      return {w, p, u, s};  
+    });  
+    rows.forEach((r,i)=>{ if (r.s > bs){ bs = r.s; best = i; } });  
+    const rep = st.seen[ctxKey] !== undefined;  
+    if (rep){ st.reps++; if (key && st.loopAt < 0) st.loopAt = st.steps.length; }  
+    else st.seen[ctxKey] = st.steps.length;  
+    st.steps.push({ctx:ctxKey, rows, best, rep, repOf: rep ? st.seen[ctxKey] : -1});  
+    st.ctx = [st.ctx[1], rows[best].w];  
+  }  
+  return st;  
+}  
+function sentB(st){ return st.steps.map(s=>s.rows[s.best].w).join(" "); }  
+function renderBSent(el, st, left){  
+  el.innerHTML = '<span class="gfixed">my favorite food is</span> ';  
+  st.steps.forEach((s,i)=>{  
+    const sp = document.createElement("span");  
+    let cls = "gw";  
+    if (left){  
+      if (s.rep) cls += " rep";  
+      if (st.loopAt >= 0 && i >= st.loopAt) cls += " loop";  
+      if (i === bSel) cls += " sel";  
+      sp.addEventListener("click", ()=>{ bSel = i; renderB(); });  
+    } else if (s.rep) cls += " repu";  
+    sp.className = cls;  
+    sp.textContent = s.rows[s.best].w;  
+    if (s.rep) sp.title = left  
+      ? "window 「" + s.ctx + "」 already occurred — identical rolls, identical word"  
+      : "window 「" + s.ctx + "」 already occurred — but the dice are fresh";  
+    el.appendChild(sp);  
+    el.appendChild(document.createTextNode(" "));  
+  });  
+}  
+function renderB(){  
+  renderBSent($("#bLeft"), bL, true);  
+  renderBSent($("#bRight"), bR, false);  
+  $("#bBadgeL").textContent = bL.loopAt >= 0  
+    ? "⟳ locked in a loop from word " + (bL.loopAt+1) + " — same window, same rolls, same word"  
+    : "no window repeated within " + BMAX + " words — try a new key";  
+  $("#bBadgeR").textContent = bR.reps + " repeated window" + (bR.reps===1?"":"s") + " — fresh dice each time, no lock-in";  
+  const d = $("#bDetail");  
+  if (bSel < 0){  
+    d.innerHTML = '<div class="gctx">click any word on the left to inspect the contest that chose it</div>';  
+  } else {  
+    const s = bL.steps[bSel];  
+    d.innerHTML = '<div class="gctx">word ' + (bSel+1) + ' · window 「<b>' + s.ctx + '</b>」' +  
+      (s.rep ? ' · <span class="grep">window repeated — rolls identical to word ' + (s.repOf+1) + '</span>' : '') + '</div>' +  
+      contestRows(s.rows, s.best);  
+  }  
+}  
+function bWrite(sameKey){  
+  const prev = bL ? sentB(bL) : "";  
+  if (!sameKey) bKey = randKey();  
+  $("#bkey").textContent = bKey;  
+  bL = writeChain(bKey);  
+  bR = writeChain(null);  
+  bSel = -1;  
+  renderB();  
+  $("#bSame").textContent = (sameKey && prev && sentB(bL) === prev) ? "✓ left side identical, letter for letter" : "";  
+}  
+$("#bAgain").addEventListener("click", ()=>bWrite(true));  
+$("#bNew").addEventListener("click", ()=>bWrite(false));  
+$("#bkey").addEventListener("click", ()=>bWrite(false));  
+  
+/* ---------- Part 5: the duel ---------- */  
+const dgap = $("#dgap"), duelChart = $("#duelChart");  
+const DV = {xL:46, xR:596, yT:14, yB:222, gMax:2.4, yMax:3.3};  
+const duelPts = [];  
+let duelCareful = false;  
+const dxP = g => DV.xL + (DV.xR - DV.xL) * g / DV.gMax;  
+const dyP = v => DV.yB - (DV.yB - DV.yT) * v / DV.yMax;  
+  
+function renderDuel(){  
+  duelChart.innerHTML = "";  
+  for (let d=0; d<=3; d++){  
+    duelChart.appendChild(svgEl("line", {x1:DV.xL, x2:DV.xR, y1:dyP(d), y2:dyP(d)}, "grid"));  
+    const t = svgEl("text", {x:DV.xL-6, y:dyP(d)+3.5, "text-anchor":"end"});  
+    t.textContent = Math.pow(2,d) + ":1";  
+    duelChart.appendChild(t);  
+  }  
+  const t0 = svgEl("text", {x:dxP(0), y:DV.yB+16, "text-anchor":"middle"});  
+  t0.textContent = "0";  
+  duelChart.appendChild(t0);  
+  for (let m=1; m<=3; m++){  
+    const g = m * Math.LN2;  
+    duelChart.appendChild(svgEl("line", {x1:dxP(g), x2:dxP(g), y1:DV.yT, y2:DV.yB}, "vg"));  
+    const t = svgEl("text", {x:dxP(g), y:DV.yB+16, "text-anchor":"middle"});  
+    t.textContent = g.toFixed(2);  
+    duelChart.appendChild(t);  
+  }  
+  if (duelCareful){  
+    duelChart.appendChild(svgEl("line",  
+      {x1:dxP(0), y1:dyP(0), x2:dxP(DV.yMax*Math.LN2), y2:dyP(DV.yMax)}, "diag"));  
+  }  
+  duelPts.forEach(pt=>{  
+    duelChart.appendChild(svgEl("circle",  
+      {cx:dxP(pt.g), cy:dyP(pt.y), r:pt.big ? 5 : 3},  
+      pt.big ? "ddot big" : "ddot"));  
+  });  
+}  
+  
+function duelRun(nRuns, big){  
+  const g = +dgap.value;  
+  let a = 0;  
+  for (let r=0;r<nRuns;r++){  
+    if (gumbel(rnd()) + g > gumbel(rnd())) a++;  
+  }  
+  const s = a / nRuns;  
+  const ratio = s / Math.max(1e-6, 1 - s);  
+  const y = Math.min(DV.yMax, Math.max(0, Math.log2(ratio)));  
+  duelPts.push({g, y, big});  
+  if (duelPts.length > 320){  
+    const bigs = duelPts.filter(p=>p.big);  
+    const rest = duelPts.filter(p=>!p.big).slice(-260);  
+    duelPts.length = 0;  
+    duelPts.push(...bigs, ...rest);  
+  }  
+  if (big) duelCareful = true;  
+  $("#duelOut").innerHTML = "A beats B " + (s*100).toFixed(1) + "% of duels — odds <b>" +  
+    ratio.toFixed(2) + " : 1</b>";  
+  renderDuel();  
+}  
+function renderDuelBars(g){  
+  $("#dbaseA").style.height = (40 + g*38) + "px";  
+  $("#dbaseB").style.height = "40px";  
+}  
+dgap.addEventListener("input", ()=>{  
+  const g = +dgap.value;  
+  $("#dgapVal").textContent = g.toFixed(2);  
+  renderDuelBars(g);  
+  duelRun(2000, false);  
+});  
+$("#duelBtn").addEventListener("click", ()=>duelRun(60000, true));  
+  
+/* ---------- Part 5: log vs linear rulers ---------- */  
+(function ladders(){  
+  const PTS = [5,10,20,40];  
+  function build(sel, xs, stepLab){  
+    const track = $(sel);  
+    PTS.forEach((pc,i)=>{  
+      const t = document.createElement("div");  
+      t.className = "ltick";  
+      t.style.left = xs[i] + "%";  
+      t.innerHTML = '<div class="lab">' + pc + '%</div><div class="dot"></div>';  
+      track.appendChild(t);  
+      if (i < PTS.length-1){  
+        const s = document.createElement("div");  
+        s.className = "lstep";  
+        s.style.left = xs[i] + "%";  
+        s.style.width = (xs[i+1] - xs[i]) + "%";  
+        s.textContent = stepLab(i);  
+        track.appendChild(s);  
+      }  
+    });  
+  }  
+  build("#ltrackLog", PTS.map((_,i)=> 8 + i*28), ()=>"×2 = same stride");  
+  build("#ltrackLin", PTS.map(p=> 8 + (p-5)/35*84), i=>"×2 = +" + (PTS[i]/100).toFixed(2));  
+})();  
+  
+/* ---------- Part 4: recipes (fixed, deliberately skewed lineup) ---------- */  
+const RWORDS = [  
+  {w:"pizza",  p:0.55},  
+  {w:"sushi",  p:0.25},  
+  {w:"tacos",  p:0.14},  
+  {w:"durian", p:0.06},  
+];  
+const RP = RWORDS.map(x=>x.p);  
+const recipeRows = buildPairs($("#recipePairs"), RWORDS);  
+const RUNS = 25000;  
+function runRecipe(kind){  
+  const p = RP, lp = RP.map(Math.log);  
+  const wins = new Array(RP.length).fill(0);  
+  for (let r=0;r<RUNS;r++){  
+    let best = 0, bs = -Infinity;  
+    for (let i=0;i<RP.length;i++){  
+      const u = rnd();  
+      let s;  
+      if (kind === "log")      s = lp[i] + gumbel(u);  
+      else if (kind === "lin") s = p[i]  + gumbel(u);  
+      else                     s = p[i] * u;  
+      if (s > bs){ bs = s; best = i; }  
+    }  
+    wins[best]++;  
+  }  
+  const actuals = wins.map(w=>w/RUNS);  
+  renderPairs(recipeRows, p, actuals);  
+  const worst = Math.max(...actuals.map((a,i)=>Math.abs(a - p[i]))) * 100;  
+  const v = $("#verdict");  
+  if (worst < 0.8){  
+    v.className = "verdict ok";  
+    v.textContent = "✓ matches the posted odds (worst miss " + worst.toFixed(1) + " points, sampling noise)";  
+  } else {  
+    v.className = "verdict off";  
+    v.textContent = "✗ distorts the odds — worst miss " + worst.toFixed(1) + " points";  
+  }  
+}  
+document.querySelectorAll('input[name="recipe"]').forEach(inp=>{  
+  inp.addEventListener("change", ()=>{  
+    document.querySelectorAll(".recipe").forEach(l=>l.classList.toggle("sel", l.querySelector("input").checked));  
+    runRecipe(inp.value);  
+  });  
+});  
+  
+/* ---------- odds change ---------- */  
+function onOddsChange(){  
+  if (bulkRunning) return;  
+  renderBases();  
+  resetMachine();  
+  doRounds(1);  
+}  
+  
+/* init */  
+buildMachine();  
+renderBases();  
+renderTallies();  
+renderPairs(recipeRows, RP, null);  
+renderDuelBars(0);  
+duelRun(2000, false);  
+aRender();  
+feedWindows(1);  
+bWrite(true);  
+if (reduceMotion) doRounds(1);  
+else setTimeout(()=>doRounds(1), 450);  
+})();  
+</script>  
+</body>  
+</html>  
